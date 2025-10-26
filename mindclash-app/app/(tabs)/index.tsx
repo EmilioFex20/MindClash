@@ -1,35 +1,24 @@
-import { Image } from 'expo-image';
 import React, { useState } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
-  Platform,
   StyleSheet,
   FlatList,
-  SafeAreaView,
-  StatusBar,
+  StatusBar
 } from "react-native";
-
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from "@expo/vector-icons";
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
 
 export default function HomeScreen() {
   const [isAnimating, setIsAnimating] = useState(false);
-  const navigation = useNavigation();
 
   const handleGetStarted = () => {
     setIsAnimating(true);
-    // Simulamos redirección, usando React Navigation
     setTimeout(() => {
-      //navigation.navigate("Onboarding"); // Debe existir esta screen en tu stack
+      router.push("/explore");
     }, 500);
   };
 
