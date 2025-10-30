@@ -5,12 +5,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  StatusBar
+  StatusBar,
+  Image
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from "@expo/vector-icons";
+import { Colors } from "@/constants/theme";
 
 export default function HomeScreen() {
   const [isAnimating, setIsAnimating] = useState(false);
@@ -18,7 +19,7 @@ export default function HomeScreen() {
   const handleGetStarted = () => {
     setIsAnimating(true);
     setTimeout(() => {
-      router.push("/explore");
+      router.push("/onboarding");
     }, 500);
   };
 
@@ -27,47 +28,46 @@ export default function HomeScreen() {
       id: 1,
       title: "Daily Streaks",
       desc: "Keep learning every day",
-      color: "#6366f1",
-      icon: <Ionicons name="flash-outline" size={28} color="#6366f1" />,
+      color: "#410755",
+      icon: <Ionicons name="flash-outline" size={28} color="#BD1D90" />,
     },
     {
       id: 2,
       title: "1v1 Duels",
       desc: "Challenge friends",
-      color: "#ec4899",
-      icon: <Ionicons name="people-outline" size={28} color="#ec4899" />,
+      color: "#29145d",
+      icon: <Ionicons name="people-outline" size={28} color="#5D7EFF" />,
     },
     {
       id: 3,
       title: "Smart Quizzes",
       desc: "Adaptive learning",
       color: "#10b981",
-      icon: <MaterialCommunityIcons name="target" size={28} color="#10b981" />,
+      icon: <MaterialCommunityIcons name="target" size={28} color="#3AEC61" />,
     },
     {
       id: 4,
       title: "Leaderboards",
       desc: "Compete globally",
-      color: "#f59e0b",
-      icon: <FontAwesome5 name="trophy" size={24} color="#f59e0b" />,
+      color: "#594d3e",
+      icon: <FontAwesome5 name="trophy" size={24} color="#FFF151" />,
     },
   ];
 
   const subjects = ["Programming", "Algorithms", "Networking", "AI/ML", "Databases"];
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <LinearGradient
-        colors={["#eef2ff", "#fce7f3", "#ecfccb"]}
-        style={styles.gradient}
-      >
+    <View>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
         {/* Logo y título */}
         <View style={styles.header}>
           <View style={styles.logoContainer}>
-            <FontAwesome5 name="trophy" size={40} color="white" />
+            <Image 
+              source={require('@/assets/images/MCLogo.png')} // Adjust the path to your image
+              style={styles.image} 
+            />
           </View>
-          <Text style={styles.title}>CodeQuest</Text>
+          <Text style={styles.title}>MindClash</Text>
           <Text style={styles.subtitle}>
             Master Computer Science through fun, gamified learning
           </Text>
@@ -125,12 +125,16 @@ export default function HomeScreen() {
             </View>
           ))}
         </View>
-      </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  image:{
+    width: 200,
+    height: 200,
+    resizeMode: "contain",
+  },
   container: {
     flex: 1,
     backgroundColor: "#fff",
@@ -145,37 +149,40 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   logoContainer: {
-    width: 80,
-    height: 80,
+    width: 100,
+    height: 100,
     borderRadius: 20,
-    backgroundColor: "#6366f1",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginTop: 40,
+    marginBottom: 40,
     elevation: 4,
   },
   title: {
     fontSize: 36,
     fontWeight: "bold",
-    color: "#111827",
+    color: Colors.titleText,
   },
   subtitle: {
     textAlign: "center",
     fontSize: 16,
-    color: "#6b7280",
+    color: Colors.text,
     marginTop: 6,
     lineHeight: 22,
+    marginHorizontal: 20,
   },
   cardsContainer: {
-    width: "100%",
+    width: "90%",
     marginVertical: 20,
+    alignSelf: "center",
   },
   card: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.foreground,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
+    marginHorizontal: 8,
     alignItems: "center",
     borderWidth: 2,
   },
@@ -190,19 +197,20 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontWeight: "600",
     fontSize: 14,
-    color: "#111827",
+    color: Colors.titleText,
   },
   cardDesc: {
     fontSize: 12,
-    color: "#6b7280",
+    color: Colors.text,
     textAlign: "center",
-    marginTop: 4,
+    marginTop: 35,
   },
   startButton: {
-    width: "100%",
+    width: "90%",
     borderRadius: 20,
     overflow: "hidden",
     marginTop: 10,
+    alignSelf: "center",
   },
   startButtonGradient: {
     paddingVertical: 16,
@@ -210,13 +218,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   startButtonText: {
-    color: "#fff",
+    color: Colors.textButton,
     fontSize: 18,
     fontWeight: "600",
   },
   footerText: {
     fontSize: 13,
-    color: "#6b7280",
+    color: Colors.text,
     marginTop: 10,
     textAlign: "center",
   },
@@ -227,7 +235,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   subjectChip: {
-    backgroundColor: "#f3f4f6",
+    backgroundColor: Colors.foreground,
     borderRadius: 50,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -235,7 +243,7 @@ const styles = StyleSheet.create({
   },
   subjectText: {
     fontSize: 12,
-    color: "#6b7280",
+    color: Colors.text,
     fontWeight: "500",
   },
 });
