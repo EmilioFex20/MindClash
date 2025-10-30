@@ -10,6 +10,7 @@ export const Colors = {
   text: "#878aab",
   textButton: "#ffffff",
   foreground: "#131423",
+  card: "#1314239e",
   //missing hover colors
 };
 

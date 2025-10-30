@@ -127,7 +127,7 @@ export default function OnboardingFlow() {
           )}
 
           {currentStep === 1 && (
-            <View style={{ gap: 16 }}>
+            <View style={{ gap: 20 }}>
               <View style={{ alignItems: "center", gap: 8 }}>
                 <View style={styles.badge}>
                   <Ionicons name="person" size={28} color="#6366F1" />
@@ -149,7 +149,7 @@ export default function OnboardingFlow() {
                 />
               </View>
 
-              <View style={{ gap: 8 }}>
+              <View style={{ gap: 20 }}>
                 <Text style={styles.label}>Choose Your Avatar</Text>
                 <View style={styles.grid}>
                   {AVATAR_OPTIONS.map((a) => {
@@ -166,7 +166,7 @@ export default function OnboardingFlow() {
                           pressed && { transform: [{ scale: 0.98 }] },
                         ]}
                       >
-                        <Text style={{ fontSize: 22, marginBottom: 4 }}>
+                        <Text style={{ fontSize: 30, marginBottom: 4 }}>
                           {a.emoji}
                         </Text>
                         <Text style={styles.avatarName}>{a.name}</Text>
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   stepTitle: { fontSize: 18, fontWeight: "700", color: Colors.titleText },
 
   card: {
-    backgroundColor: Colors.foreground,
+    backgroundColor: Colors.card,
     borderRadius: 16,
     padding: 16,
     shadowColor: "#000",
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   h3: { fontSize: 22, fontWeight: "700", color: Colors.titleText },
   muted: { fontSize: 20, color: Colors.text, textAlign: "center" },
   mutedSmall: { fontSize: 12, color: Colors.text },
-  label: { fontSize: 13, fontWeight: "600", color: Colors.titleText },
+  label: { fontSize: 15, fontWeight: "600", color: Colors.titleText },
 
   input: {
     height: 48,
@@ -368,8 +368,8 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
-    justifyContent: "space-between",
+    gap: 5,
+    justifyContent: "center",
   },
   avatarCard: {
     width: "32%",
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     borderColor: "#6366F1",
     backgroundColor: "rgba(99,102,241,0.08)",
   },
-  avatarName: { fontSize: 11, fontWeight: "600", color: Colors.text , textAlign: "center" },
+  avatarName: { fontSize: 14, fontWeight: "600", color: Colors.text , textAlign: "center" },
 
   goalCard: {
     borderRadius: 14,
