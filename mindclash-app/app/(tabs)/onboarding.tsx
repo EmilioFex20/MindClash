@@ -13,6 +13,8 @@ import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AVATAR_OPTIONS } from '@/constants/user';
 
 type Step = { id: string; title: string; progress: number };
 
@@ -23,14 +25,7 @@ const ONBOARDING_STEPS: Step[] = [
   { id: "ready", title: "Ready to Start!", progress: 100 },
 ];
 
-const AVATAR_OPTIONS = [
-  { id: "robot", emoji: "🤖", name: "Robo Coder" },
-  { id: "wizard", emoji: "🧙‍♂️", name: "Code Wizard" },
-  { id: "ninja", emoji: "🥷", name: "Bug Ninja" },
-  { id: "scientist", emoji: "👩‍🔬", name: "Data Scientist" },
-  { id: "astronaut", emoji: "👨‍🚀", name: "Space Explorer" },
-  { id: "superhero", emoji: "🦸‍♀️", name: "Code Hero" },
-];
+
 
 const LEARNING_GOALS = [
   { id: "beginner", title: "Just Starting", subtitle: "5–10 min/day", icon: "🌱" },
@@ -64,11 +59,20 @@ export default function OnboardingFlow() {
     }
   }, [currentStep, userData]);
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentStep < ONBOARDING_STEPS.length - 1) {
       setCurrentStep((i) => i + 1);
     } else {
-      router.replace("/dashboard");
+      try {
+        // Guardar datos del usuario
+        await AsyncStorage.setItem('username', userData.username);
+        await AsyncStorage.setItem('selectedAvatar', userData.selectedAvatar);
+        
+        // Navegar al dashboard
+        router.replace("/dashboard");
+      } catch (error) {
+        console.error('Error saving user data:', error);
+      }
     }
   };
 
