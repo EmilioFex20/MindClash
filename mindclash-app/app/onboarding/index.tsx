@@ -12,8 +12,11 @@ import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AVATAR_OPTIONS } from '@/constants/user';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AVATAR_OPTIONS } from "@/constants/user";
+import { useAuth } from "@/providers/AuthProvider"; // or "@/providers/AuthProvider" if that's your path
+import { db } from "@/lib/firebase";
+import { doc, setDoc, serverTimestamp } from "@react-native-firebase/firestore";
 
 type Step = { id: string; title: string; progress: number };
 
@@ -25,13 +28,29 @@ const ONBOARDING_STEPS: Step[] = [
 ];
 
 const LEARNING_GOALS = [
-  { id: "beginner", title: "Just Starting", subtitle: "5–10 min/day", icon: "🌱" },
-  { id: "casual", title: "Casual Learner", subtitle: "10–15 min/day", icon: "📚" },
-  { id: "serious", title: "Serious Student", subtitle: "15–30 min/day", icon: "🎯" },
+  {
+    id: "beginner",
+    title: "Just Starting",
+    subtitle: "5–10 min/day",
+    icon: "🌱",
+  },
+  {
+    id: "casual",
+    title: "Casual Learner",
+    subtitle: "10–15 min/day",
+    icon: "📚",
+  },
+  {
+    id: "serious",
+    title: "Serious Student",
+    subtitle: "15–30 min/day",
+    icon: "🎯",
+  },
   { id: "intense", title: "Code Warrior", subtitle: "30+ min/day", icon: "⚡" },
 ];
 
 export default function OnboardingFlow() {
+  const { uid } = useAuth();
   const [currentStep, setCurrentStep] = useState(0);
   const [userData, setUserData] = useState({
     username: "",
@@ -46,7 +65,9 @@ export default function OnboardingFlow() {
       case 0:
         return true;
       case 1:
-        return userData.username.trim().length >= 3 && !!userData.selectedAvatar;
+        return (
+          userData.username.trim().length >= 3 && !!userData.selectedAvatar
+        );
       case 2:
         return !!userData.learningGoal;
       case 3:
@@ -59,18 +80,40 @@ export default function OnboardingFlow() {
   const handleNext = async () => {
     if (currentStep < ONBOARDING_STEPS.length - 1) {
       setCurrentStep((i) => i + 1);
-    } else {
-      try {
-        // Save user data
-        await AsyncStorage.setItem('username', userData.username);
-        await AsyncStorage.setItem('selectedAvatar', userData.selectedAvatar);
-        await AsyncStorage.setItem('learningGoal', userData.learningGoal);
-        
-        // Navigate to dashboard
-        router.replace("/(tabs)/dashboard");
-      } catch (error) {
-        console.error('Error saving user data:', error);
+      return;
+    }
+
+    // Final step: persist to Firestore
+    try {
+      if (!uid) {
+        // Safety check: user must be logged in to write to /users/{uid}
+        // You can also redirect to login here if needed
+        throw new Error("Missing user id");
       }
+
+      await setDoc(
+        doc(db, "users", uid),
+        {
+          username: userData.username,
+          selectedAvatar: userData.selectedAvatar,
+          learningGoal: userData.learningGoal,
+          // timestamps (createdAt set on first write, stays untouched on merge)
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true } // merge so re-running onboarding won't blow away other fields
+      );
+
+      // (Optional) also cache locally for instant reads
+      // await AsyncStorage.multiSet([
+      //   ["username", userData.username],
+      //   ["selectedAvatar", userData.selectedAvatar],
+      //   ["learningGoal", userData.learningGoal],
+      // ]);
+
+      router.replace("/(tabs)/dashboard");
+    } catch (error) {
+      console.error("Error saving onboarding:", error);
     }
   };
 
@@ -135,7 +178,9 @@ export default function OnboardingFlow() {
                   <Ionicons name="person" size={28} color="#6366F1" />
                 </View>
                 <Text style={styles.h3}>Create Your Profile</Text>
-                <Text style={styles.mutedSmall}>Choose a username and avatar</Text>
+                <Text style={styles.mutedSmall}>
+                  Choose a username and avatar
+                </Text>
               </View>
 
               <View style={{ gap: 8 }}>
@@ -211,7 +256,13 @@ export default function OnboardingFlow() {
                         pressed && { transform: [{ scale: 0.995 }] },
                       ]}
                     >
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 12,
+                        }}
+                      >
                         <Text style={{ fontSize: 22 }}>{g.icon}</Text>
                         <View style={{ flex: 1 }}>
                           <Text style={styles.goalTitle}>{g.title}</Text>
@@ -234,19 +285,18 @@ export default function OnboardingFlow() {
                 end={{ x: 1, y: 1 }}
               >
                 <Text style={{ fontSize: 32 }}>
-                  {
-                    AVATAR_OPTIONS.find((a) => a.id === userData.selectedAvatar)
-                      ?.emoji ?? "🎉"
-                  }
+                  {AVATAR_OPTIONS.find((a) => a.id === userData.selectedAvatar)
+                    ?.emoji ?? "🎉"}
                 </Text>
               </LinearGradient>
 
               <Text style={styles.h2}>
-                You're All Set{userData.username ? `, ${userData.username}` : ""}!
+                You're All Set
+                {userData.username ? `, ${userData.username}` : ""}!
               </Text>
               <Text style={styles.muted}>
-                Ready to start your coding adventure? Let's begin with your first
-                lesson!
+                Ready to start your coding adventure? Let's begin with your
+                first lesson!
               </Text>
 
               <View style={styles.summary}>
@@ -343,7 +393,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  h2: { fontSize: 26, fontWeight: "700", color: Colors.titleText, textAlign: "center" },
+  h2: {
+    fontSize: 26,
+    fontWeight: "700",
+    color: Colors.titleText,
+    textAlign: "center",
+  },
   h3: { fontSize: 22, fontWeight: "700", color: Colors.titleText },
   muted: { fontSize: 20, color: Colors.text, textAlign: "center" },
   mutedSmall: { fontSize: 12, color: Colors.text },
@@ -387,7 +442,12 @@ const styles = StyleSheet.create({
     borderColor: "#6366F1",
     backgroundColor: "rgba(99,102,241,0.08)",
   },
-  avatarName: { fontSize: 14, fontWeight: "600", color: Colors.text , textAlign: "center" },
+  avatarName: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.text,
+    textAlign: "center",
+  },
 
   goalCard: {
     borderRadius: 14,

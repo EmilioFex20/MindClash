@@ -1,22 +1,34 @@
-// app/index.tsx
-import { useRouter } from "expo-router";
-import { useEffect } from "react";
-import { useAuth } from "@/providers/AuthProvider";
+import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
+import { useAuth } from "@/providers/AuthProvider";
 
 export default function Index() {
-  const router = useRouter();
-  const { user, loading } = useAuth();
+  const { uid, userProfile, loading } = useAuth();
 
-  useEffect(() => {
-    if (loading) return;
-    if (user) router.replace("/(tabs)");
-    else router.replace("/(auth)/login");
-  }, [loading, user, router]);
+  // Still loading auth state → show spinner
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
 
-  return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-      <ActivityIndicator />
-    </View>
-  );
+  // Not logged in → go to login
+  if (!uid) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  // Logged in but onboarding/profile incomplete → go to onboarding
+  if (
+    !userProfile?.username ||
+    !userProfile?.selectedAvatar ||
+    !userProfile?.learningGoal
+  ) {
+    // tweak the route to your first onboarding screen
+    return <Redirect href="/(tabs)" />;
+  }
+
+  // Logged in & profile complete → go to tabs
+  return <Redirect href="/(tabs)/dashboard" />;
 }

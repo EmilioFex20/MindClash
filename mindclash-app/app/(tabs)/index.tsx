@@ -6,11 +6,15 @@ import {
   StyleSheet,
   FlatList,
   StatusBar,
-  Image
+  Image,
 } from "react-native";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from "@expo/vector-icons";
+import {
+  Ionicons,
+  MaterialCommunityIcons,
+  FontAwesome5,
+} from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 
 export default function HomeScreen() {
@@ -23,7 +27,7 @@ export default function HomeScreen() {
     }, 500);
   };
 
-    const features = [
+  const features = [
     {
       id: 1,
       title: "Daily Streaks",
@@ -54,83 +58,93 @@ export default function HomeScreen() {
     },
   ];
 
-  const subjects = ["Programming", "Algorithms", "Networking", "AI/ML", "Databases"];
+  const subjects = [
+    "Programming",
+    "Algorithms",
+    "Networking",
+    "AI/ML",
+    "Databases",
+  ];
 
   return (
     <View>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-        {/* Logo y título */}
-        <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <Image 
-              source={require('@/assets/images/MCLogo.png')} // Adjust the path to your image
-              style={styles.image} 
-            />
-          </View>
-          <Text style={styles.title}>MindClash</Text>
-          <Text style={styles.subtitle}>
-            Master Computer Science through fun, gamified learning
-          </Text>
-        </View>
-
-        {/* Tarjetas */}
-        <View style={styles.cardsContainer}>
-          <FlatList
-            data={features}
-            numColumns={2}
-            keyExtractor={(item) => item.id.toString()}
-            renderItem={({ item }) => (
-              <View style={[styles.card, { borderColor: item.color + "33" }]}>
-                <View
-                  style={[
-                    styles.iconContainer,
-                    { backgroundColor: item.color + "22" },
-                  ]}
-                >
-                  {item.icon}
-                </View>
-                <Text style={styles.cardTitle}>{item.title}</Text>
-                <Text style={styles.cardDesc}>{item.desc}</Text>
-              </View>
-            )}
-            columnWrapperStyle={{ justifyContent: "space-between" }}
+      <StatusBar
+        barStyle="light-content"
+        translucent
+        backgroundColor="transparent"
+      />
+      {/* Logo y título */}
+      <View style={styles.header}>
+        <View style={styles.logoContainer}>
+          <Image
+            source={require("@/assets/images/MCLogo.png")} // Adjust the path to your image
+            style={styles.image}
           />
         </View>
-
-        {/* Botón principal */}
-        <TouchableOpacity
-          onPress={handleGetStarted}
-          activeOpacity={0.8}
-          style={[styles.startButton, isAnimating && { opacity: 0.8 }]}
-        >
-          <LinearGradient
-            colors={["#6366f1", "#ec4899"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.startButtonGradient}
-          >
-            <Text style={styles.startButtonText}>Start Your Journey</Text>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        <Text style={styles.footerText}>
-          Join thousands of students mastering CS concepts
+        <Text style={styles.title}>MindClash</Text>
+        <Text style={styles.subtitle}>
+          Master Computer Science through fun, gamified learning
         </Text>
+      </View>
 
-        {/* Chips de materias */}
-        <View style={styles.subjectsContainer}>
-          {subjects.map((subject) => (
-            <View key={subject} style={styles.subjectChip}>
-              <Text style={styles.subjectText}>{subject}</Text>
+      {/* Tarjetas */}
+      <View style={styles.cardsContainer}>
+        <FlatList
+          data={features}
+          numColumns={2}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={({ item }) => (
+            <View style={[styles.card, { borderColor: item.color + "33" }]}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: item.color + "22" },
+                ]}
+              >
+                {item.icon}
+              </View>
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardDesc}>{item.desc}</Text>
             </View>
-          ))}
-        </View>
+          )}
+          columnWrapperStyle={{ justifyContent: "space-between" }}
+        />
+      </View>
+
+      {/* Botón principal */}
+      <TouchableOpacity
+        onPress={handleGetStarted}
+        activeOpacity={0.8}
+        style={[styles.startButton, isAnimating && { opacity: 0.8 }]}
+      >
+        <LinearGradient
+          colors={["#6366f1", "#ec4899"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.startButtonGradient}
+        >
+          <Text style={styles.startButtonText}>Start Your Journey</Text>
+        </LinearGradient>
+      </TouchableOpacity>
+
+      <Text style={styles.footerText}>
+        Join thousands of students mastering CS concepts
+      </Text>
+
+      {/* Chips de materias */}
+      <View style={styles.subjectsContainer}>
+        {subjects.map((subject) => (
+          <View key={subject} style={styles.subjectChip}>
+            <Text style={styles.subjectText}>{subject}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  image:{
+  image: {
     width: 200,
     height: 200,
     resizeMode: "contain",

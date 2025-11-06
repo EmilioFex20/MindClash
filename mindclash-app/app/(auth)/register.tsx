@@ -14,7 +14,7 @@ export default function Register() {
     setErr(null);
     try {
       await signUp(email, password);
-      router.replace("/(tabs)");
+      router.replace("/login");
     } catch (e: any) {
       setErr(e?.message ?? "Registration failed");
     }
