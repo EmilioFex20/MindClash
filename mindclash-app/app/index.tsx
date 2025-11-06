@@ -1,37 +1,34 @@
-import { Redirect } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { Redirect } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
+import { useAuth } from "@/providers/AuthProvider";
 
 export default function Index() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [initialRoute, setInitialRoute] = useState<'/(tabs)/dashboard' | '/onboarding'>('/onboarding');
+  const { uid, userProfile, loading } = useAuth();
 
-  useEffect(() => {
-    checkOnboardingStatus();
-  }, []);
-
-  async function checkOnboardingStatus() {
-    try {
-      const username = await AsyncStorage.getItem('username');
-      const hasCompletedOnboarding = !!username;
-      
-      setInitialRoute(hasCompletedOnboarding ? '/(tabs)/dashboard' : '/onboarding');
-    } catch (error) {
-      console.error('Error checking onboarding status:', error);
-      setInitialRoute('/onboarding');
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  if (isLoading) {
+  // Still loading auth state → show spinner
+  if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#6366F1" />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator />
       </View>
     );
   }
 
-  return <Redirect href={initialRoute} />;
+  // Not logged in → go to login
+  if (!uid) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  // Logged in but onboarding/profile incomplete → go to onboarding
+  if (
+    !userProfile?.username ||
+    !userProfile?.selectedAvatar ||
+    !userProfile?.learningGoal
+  ) {
+    // tweak the route to your first onboarding screen
+    return <Redirect href="/(tabs)" />;
+  }
+
+  // Logged in & profile complete → go to tabs
+  return <Redirect href="/(tabs)/dashboard" />;
 }
