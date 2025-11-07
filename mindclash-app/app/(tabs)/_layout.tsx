@@ -1,16 +1,30 @@
-import { Stack } from "expo-router";
+import { Tabs, Redirect } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
+import { useAuth } from "@/providers/AuthProvider";
 
-export default function AppLayout() {
+export default function TabsLayout() {
+  const { uid, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  if (!uid) return <Redirect href="/(auth)/login" />;
+
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="onboarding" />
-      <Stack.Screen name="quiz" />
-      <Stack.Screen name="leaderboard" />
-      <Stack.Screen name="profile" />
-      <Stack.Screen name="pvp" />
-      <Stack.Screen name="rewards" />
-      <Stack.Screen name="dashboard" />
-    </Stack>
+    <Tabs
+      screenOptions={{ headerShown: false, tabBarStyle: { display: "none" } }}
+    >
+      <Tabs.Screen name="dashboard" />
+      <Tabs.Screen name="quiz" />
+      <Tabs.Screen name="leaderboard" />
+      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="pvp" />
+      <Tabs.Screen name="rewards" />
+    </Tabs>
   );
 }
