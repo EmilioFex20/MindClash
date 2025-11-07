@@ -1,3 +1,4 @@
+// app/index.tsx
 import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { useAuth } from "@/providers/AuthProvider";
@@ -5,7 +6,6 @@ import { useAuth } from "@/providers/AuthProvider";
 export default function Index() {
   const { uid, userProfile, loading } = useAuth();
 
-  // Still loading auth state → show spinner
   if (loading) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
@@ -14,21 +14,14 @@ export default function Index() {
     );
   }
 
-  // Not logged in → go to login
-  if (!uid) {
-    return <Redirect href="/(auth)/login" />;
-  }
+  if (!uid) return <Redirect href="/(auth)/login" />;
 
-  // Logged in but onboarding/profile incomplete → go to onboarding
-  if (
+  const incomplete =
     !userProfile?.username ||
     !userProfile?.selectedAvatar ||
-    !userProfile?.learningGoal
-  ) {
-    // tweak the route to your first onboarding screen
-    return <Redirect href="/(tabs)" />;
-  }
+    !userProfile?.learningGoal;
 
-  // Logged in & profile complete → go to tabs
+  if (incomplete) return <Redirect href="/onboarding" />; // ✅ was "/(tabs)" by mistake
+
   return <Redirect href="/(tabs)/dashboard" />;
 }
