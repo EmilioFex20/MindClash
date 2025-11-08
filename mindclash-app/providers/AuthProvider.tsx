@@ -1,4 +1,3 @@
-// src/providers/AuthProvider.tsx
 import React, {
   createContext,
   useContext,

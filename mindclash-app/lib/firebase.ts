@@ -1,4 +1,3 @@
-// v22 modular API
 import { getApp } from "@react-native-firebase/app";
 import {
   getAuth,
