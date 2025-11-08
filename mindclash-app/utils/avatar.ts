@@ -1,4 +1,3 @@
-// utils/avatar.ts
 import { AVATAR_OPTIONS } from "@/constants/user";
 
 export function avatarEmojiFromId(id?: string): string {

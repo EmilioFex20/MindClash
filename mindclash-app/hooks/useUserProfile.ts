@@ -5,9 +5,21 @@ import { useAuth } from "@/providers/AuthProvider";
 
 export type UserProfile = {
   username?: string;
-  selectedAvatar?: string; // you used this in onboarding
+  selectedAvatar?: string;
   learningGoal?: string;
-  // add more fields if you store them
+  bio?: string;
+  level?: number;
+  xp?: number;
+  xpToNext?: number;
+  streak: number;
+  totalPoints: number;
+  rank: number;
+  joinDate: Date;
+  quizzesCompleted: number;
+  duelsWon: number;
+  duelsPlayed: number;
+  badgesEarned: number;
+  hoursLearned: number;
 };
 
 export function useUserProfile() {

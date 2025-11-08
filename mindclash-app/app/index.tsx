@@ -21,7 +21,7 @@ export default function Index() {
     !userProfile?.selectedAvatar ||
     !userProfile?.learningGoal;
 
-  if (incomplete) return <Redirect href="/onboarding" />; // ✅ was "/(tabs)" by mistake
+  if (incomplete) return <Redirect href="/onboarding" />;
 
   return <Redirect href="/(tabs)/dashboard" />;
 }

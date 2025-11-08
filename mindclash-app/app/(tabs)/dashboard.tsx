@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   Alert,
 } from "react-native";
 import { ProgressBar } from "react-native-paper";
@@ -17,6 +16,7 @@ import { AVATAR_OPTIONS } from "@/constants/user";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useUserProgress } from "@/hooks/useUserProgress"; // or remove if not needed
 import { avatarEmojiFromId } from "@/utils/avatar";
+import { BottomNavbar } from "@/components/bottom-navbar";
 
 interface Subject {
   id: string;
@@ -45,7 +45,6 @@ interface Achievement {
 
 export default function Dashboard() {
   const theme = useTheme();
-  const [selectedTab, setSelectedTab] = useState("home");
   const { profile, loading: profileLoading } = useUserProfile();
   const { progress, loading: progressLoading } = useUserProgress(); // or remove
 
@@ -906,144 +905,16 @@ export default function Dashboard() {
           ))}
         </View>
       </ScrollView>
-
       {/* Bottom Navigation */}
-      <View style={styles.bottomNav}>
-        <Pressable
-          style={styles.navButton}
-          onPress={() => setSelectedTab("home")}
-        >
-          <View
-            style={
-              selectedTab === "home"
-                ? styles.activeNavIcon
-                : styles.navIconContainer
-            }
-          >
-            <Feather
-              name="home"
-              size={18}
-              color={selectedTab === "home" ? "#FFFFFF" : "#9CA3AF"}
-            />
-            <Text
-              style={[
-                styles.navLabel,
-                selectedTab === "home" && { color: "#FFFFFF" },
-              ]}
-            >
-              Home
-            </Text>
-          </View>
-        </Pressable>
-
-        <Pressable
-          style={styles.navButton}
-          onPress={() => setSelectedTab("quiz")}
-        >
-          <View
-            style={
-              selectedTab === "quiz"
-                ? styles.activeNavIcon
-                : styles.navIconContainer
-            }
-          >
-            <Feather
-              name="help-circle"
-              size={18}
-              color={selectedTab === "quiz" ? "#FFFFFF" : "#9CA3AF"}
-            />
-            <Text
-              style={[
-                styles.navLabel,
-                selectedTab === "quiz" && { color: "#FFFFFF" },
-              ]}
-            >
-              Quiz
-            </Text>
-          </View>
-        </Pressable>
-
-        <Pressable
-          style={styles.navButton}
-          onPress={() => setSelectedTab("duel")}
-        >
-          <View
-            style={
-              selectedTab === "duel"
-                ? styles.activeNavIcon
-                : styles.navIconContainer
-            }
-          >
-            <Feather
-              name="zap"
-              size={18}
-              color={selectedTab === "duel" ? "#FFFFFF" : "#9CA3AF"}
-            />
-            <Text
-              style={[
-                styles.navLabel,
-                selectedTab === "duel" && { color: "#FFFFFF" },
-              ]}
-            >
-              Duel
-            </Text>
-          </View>
-        </Pressable>
-
-        <Pressable
-          style={styles.navButton}
-          onPress={() => setSelectedTab("leaderboard")}
-        >
-          <View
-            style={
-              selectedTab === "leaderboard"
-                ? styles.activeNavIcon
-                : styles.navIconContainer
-            }
-          >
-            <Feather
-              name="award"
-              size={18}
-              color={selectedTab === "leaderboard" ? "#FFFFFF" : "#9CA3AF"}
-            />
-            <Text
-              style={[
-                styles.navLabel,
-                selectedTab === "leaderboard" && { color: "#FFFFFF" },
-              ]}
-            >
-              Ranks
-            </Text>
-          </View>
-        </Pressable>
-
-        <Pressable
-          style={styles.navButton}
-          onPress={() => setSelectedTab("profile")}
-        >
-          <View
-            style={
-              selectedTab === "profile"
-                ? styles.activeNavIcon
-                : styles.navIconContainer
-            }
-          >
-            <Feather
-              name="user"
-              size={18}
-              color={selectedTab === "profile" ? "#FFFFFF" : "#9CA3AF"}
-            />
-            <Text
-              style={[
-                styles.navLabel,
-                selectedTab === "profile" && { color: "#FFFFFF" },
-              ]}
-            >
-              Profile
-            </Text>
-          </View>
-        </Pressable>
-      </View>
+      <BottomNavbar
+        routeMap={{
+          home: "/dashboard",
+          quiz: "/quiz",
+          duel: "/pvp",
+          leaderboard: "/leaderboard",
+          profile: "/profile",
+        }}
+      />
     </View>
   );
 }
