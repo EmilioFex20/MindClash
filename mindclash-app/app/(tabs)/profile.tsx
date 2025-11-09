@@ -1,12 +1,13 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
-  SafeAreaView,
+  ActivityIndicator,
   View,
   Text,
   Pressable,
   TextInput,
   ScrollView,
   StyleSheet,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -32,7 +33,14 @@ import {
   Mail,
   Save,
 } from "lucide-react-native";
+import firestore from "@react-native-firebase/firestore";
+import { useAuth } from "@/providers/AuthProvider";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { useUserProgress } from "@/hooks/useUserProgress";
 import { BottomNavbar } from "@/components/bottom-navbar";
+import { LogOut } from "lucide-react-native";
+import { computeLevel } from "@/utils/level-utils";
+import { XP_PER_LEVEL } from "@/utils/level-utils";
 
 /* ---------- Design tokens ---------- */
 const C = {
@@ -372,230 +380,289 @@ const TabsHeader: React.FC<{
 
 export default function ProfileSystem() {
   const router = useRouter();
+  const { uid, signOut } = useAuth();
+
+  // Live Firestore reads
+  const { profile, loading: profileLoading } = useUserProfile();
+  const { progress, loading: progressLoading } = useUserProgress();
+  const loading = profileLoading || progressLoading;
+
+  // Local draft for editing fields (doesn't overwrite Firestore unless you Save)
+  const [isEditing, setIsEditing] = useState(false);
+  const [isEditingEmail, setIsEditingEmail] = useState(false);
   const [selectedTab, setSelectedTab] = useState<
     "overview" | "stats" | "activity" | "settings"
   >("overview");
-  const [isEditing, setIsEditing] = useState(false);
-  const [isEditingEmail, setIsEditingEmail] = useState(false);
 
-  const [userData, setUserData] = useState({
-    username: "CodeNinja",
-    avatar: "ninja",
-    email: "codeninja@example.com",
-    bio: "Passionate CS learner on a quest to master algorithms and data structures!",
-    level: 5,
-    xp: 1250,
-    xpToNext: 1500,
-    streak: 7,
-    totalPoints: 3420,
-    rank: 42,
-    joinDate: "Jan 2025",
-    quizzesCompleted: 45,
-    duelsWon: 18,
-    duelsPlayed: 25,
-    badgesEarned: 12,
-    hoursLearned: 24,
+  const totalXp = (progress?.totalXp ?? profile?.xp ?? 0) as number;
+
+  const { level, xpWithinLevel, xpToNext, progressPct } = computeLevel(totalXp);
+
+  const [draft, setDraft] = useState({
+    username: "",
+    bio: "",
+    avatarId: "ninja",
+    contactEmail: "",
   });
+  //Sign Out
+  async function handleSignOut() {
+    try {
+      await signOut(); // calls firebase auth().signOut()
+      router.replace("/(auth)/login"); // send them to your login route
+    } catch (e: any) {
+      console.error(e);
+      Alert.alert("Sign out failed", e?.message ?? "Please try again.");
+    }
+  }
 
-  const winRate = useMemo(
-    () =>
-      Math.round((userData.duelsWon / Math.max(1, userData.duelsPlayed)) * 100),
-    [userData.duelsWon, userData.duelsPlayed]
-  );
+  // Sync draft from Firestore when it loads/changes
+  useEffect(() => {
+    if (!profile) return;
+    setDraft((d) => ({
+      ...d,
+      username: profile.username ?? "",
+      bio: profile.bio ?? "",
+      avatarId: profile.selectedAvatar ?? "ninja",
+      // pick your profile email field name; using contactEmail here
+      contactEmail: (profile as any)?.contactEmail ?? "",
+    }));
+  }, [profile]);
+
+  // Derived UI values
+  const avatarEmoji = useMemo(() => {
+    return AVATAR_OPTIONS.find((a) => a.id === draft.avatarId)?.emoji ?? "🙂";
+  }, [draft.avatarId]);
+
+  const rank = progress?.rank ?? profile?.rank ?? 999;
+  const xp = (profile as any)?.xp ?? 0;
   const xpProgress = useMemo(
-    () => (userData.xp / Math.max(1, userData.xpToNext)) * 100,
-    [userData.xp, userData.xpToNext]
-  );
-  const selectedAvatarData = AVATAR_OPTIONS.find(
-    (a) => a.id === userData.avatar
+    () => (xp / Math.max(1, xpToNext)) * 100,
+    [xp, xpToNext]
   );
 
+  if (loading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+        >
+          <ActivityIndicator />
+        </View>
+      </View>
+    );
+  }
+
+  // Save profile changes to Firestore
+  async function handleSaveProfile() {
+    try {
+      if (!uid) throw new Error("No user id");
+      await firestore().doc(`users/${uid}`).set(
+        {
+          username: draft.username.trim(),
+          bio: draft.bio.trim(),
+          selectedAvatar: draft.avatarId, // store the avatar *id*
+          contactEmail: draft.contactEmail.trim(),
+          updatedAt: firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      setIsEditing(false);
+      setIsEditingEmail(false);
+      Alert.alert("Saved", "Profile updated successfully.");
+    } catch (e: any) {
+      console.error("Profile save error:", e);
+      Alert.alert("Error", e?.message ?? "Could not save profile.");
+    }
+  }
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingBottom: 96,
+          paddingHorizontal: 16,
+          paddingTop: 12,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Header */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 16 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 16,
+          }}
+        >
+          <GhostIconButton onPress={() => router.back()}>
+            <ArrowLeft size={18} color={C.text} />
+          </GhostIconButton>
+          <Text style={{ color: C.text, fontWeight: "800", fontSize: 18 }}>
+            Profile
+          </Text>
+          <GhostIconButton
+            onPress={() =>
+              isEditing ? handleSaveProfile() : setIsEditing(true)
+            }
           >
-            <GhostIconButton onPress={() => router.back()}>
-              <ArrowLeft size={18} color={C.text} />
-            </GhostIconButton>
-            <Text style={{ color: C.text, fontWeight: "800", fontSize: 18 }}>
-              Profile
-            </Text>
-            <GhostIconButton onPress={() => setIsEditing((s) => !s)}>
-              {isEditing ? (
-                <CheckCircle size={20} color={C.text} />
-              ) : (
-                <Edit2 size={20} color={C.text} />
-              )}
-            </GhostIconButton>
-          </View>
+            {isEditing ? (
+              <CheckCircle size={20} color={C.text} />
+            ) : (
+              <Edit2 size={20} color={C.text} />
+            )}
+          </GhostIconButton>
+        </View>
 
-          {/* Profile Header Card */}
-          <Card style={{ gap: 12 }} tone="accent">
+        {/* Profile Header Card */}
+        <Card tone="accent" style={{ gap: 12 }}>
+          <View
+            style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}
+          >
             <View
               style={{
-                flexDirection: "row",
-                gap: 12,
-                alignItems: "flex-start",
+                width: 80,
+                height: 80,
+                borderRadius: 20,
+                backgroundColor: C.primary,
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              <View
-                style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: 20,
-                  backgroundColor: C.primary,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text style={{ fontSize: 28 }}>
-                  {selectedAvatarData?.emoji}
-                </Text>
-              </View>
-
-              <View style={{ flex: 1, gap: 6 }}>
-                {isEditing ? (
-                  <TextInput
-                    value={userData.username}
-                    onChangeText={(t) =>
-                      setUserData({ ...userData, username: t })
-                    }
-                    placeholder="Username"
-                    placeholderTextColor={C.textMuted}
-                    style={styles.inputBold}
-                  />
-                ) : (
-                  <Text
-                    style={{ color: C.text, fontSize: 22, fontWeight: "800" }}
-                  >
-                    {userData.username}
-                  </Text>
-                )}
-
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-                >
-                  <Badge>Level {userData.level}</Badge>
-                  <Text style={{ color: C.textMuted }}>•</Text>
-                  <Text style={{ color: C.textMuted }}>
-                    Rank #{userData.rank}
-                  </Text>
-                  <Text style={{ color: C.textMuted }}>•</Text>
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 4,
-                    }}
-                  >
-                    <Calendar size={14} color={C.textMuted} />
-                    <Text style={{ color: C.textMuted }}>
-                      Joined {userData.joinDate}
-                    </Text>
-                  </View>
-                </View>
-
-                {isEditing ? (
-                  <TextInput
-                    value={userData.bio}
-                    onChangeText={(t) => setUserData({ ...userData, bio: t })}
-                    placeholder="Tell us about yourself…"
-                    placeholderTextColor={C.textMuted}
-                    style={styles.input}
-                  />
-                ) : (
-                  <Text style={{ color: C.textMuted, fontSize: 13 }}>
-                    {userData.bio}
-                  </Text>
-                )}
-              </View>
+              <Text style={{ fontSize: 28 }}>{avatarEmoji}</Text>
             </View>
 
-            {/* XP Progress */}
-            <View style={{ gap: 6 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                }}
-              >
+            <View style={{ flex: 1, gap: 6 }}>
+              {isEditing ? (
+                <TextInput
+                  value={draft.username}
+                  onChangeText={(t) => setDraft((d) => ({ ...d, username: t }))}
+                  placeholder="Username"
+                  placeholderTextColor={C.textMuted}
+                  style={styles.inputBold}
+                />
+              ) : (
                 <Text
-                  style={{ color: C.text, fontWeight: "600", fontSize: 13 }}
+                  style={{ color: C.text, fontSize: 22, fontWeight: "800" }}
                 >
-                  Progress to Level {userData.level + 1}
+                  {draft.username || "Coder"}
                 </Text>
-                <Text style={{ color: C.primary, fontWeight: "800" }}>
-                  {userData.xp}/{userData.xpToNext} XP
-                </Text>
+              )}
+
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              >
+                <Badge>Level {level}</Badge>
+                <Text style={{ color: C.textMuted }}>•</Text>
+                <Text style={{ color: C.textMuted }}>Rank #{rank}</Text>
+                {!!profile?.joinDate && (
+                  <>
+                    <Text style={{ color: C.textMuted }}>•</Text>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <Calendar size={14} color={C.textMuted} />
+                      <Text style={{ color: C.textMuted }}>
+                        Joined{" "}
+                        {/* You can format your Timestamp here if needed */}
+                      </Text>
+                    </View>
+                  </>
+                )}
               </View>
-              <ProgressBar value={xpProgress} height={12} tint={C.xp} />
+
+              {isEditing ? (
+                <TextInput
+                  value={draft.bio}
+                  onChangeText={(t) => setDraft((d) => ({ ...d, bio: t }))}
+                  placeholder="Tell us about yourself…"
+                  placeholderTextColor={C.textMuted}
+                  style={styles.input}
+                />
+              ) : (
+                <Text style={{ color: C.textMuted, fontSize: 13 }}>
+                  {draft.bio}
+                </Text>
+              )}
             </View>
-          </Card>
-
-          {/* Quick Stats Grid */}
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Card style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  { backgroundColor: "rgba(255,92,92,0.12)" },
-                ]}
-              >
-                <Flame size={18} color={C.streak} />
-              </View>
-              <Text style={styles.statValue}>{userData.streak}</Text>
-              <Text style={styles.statLabel}>Streak</Text>
-            </Card>
-
-            <Card style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  { backgroundColor: "rgba(55,214,122,0.12)" },
-                ]}
-              >
-                <Star size={18} color={C.success} />
-              </View>
-              <Text style={styles.statValue}>{userData.badgesEarned}</Text>
-              <Text style={styles.statLabel}>Badges</Text>
-            </Card>
-
-            <Card style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  { backgroundColor: "rgba(109,141,255,0.12)" },
-                ]}
-              >
-                <Trophy size={18} color={C.primary} />
-              </View>
-              <Text style={styles.statValue}>{userData.totalPoints}</Text>
-              <Text style={styles.statLabel}>Points</Text>
-            </Card>
-
-            <Card style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  { backgroundColor: "rgba(142,136,255,0.12)" },
-                ]}
-              >
-                <Clock size={18} color={C.secondary} />
-              </View>
-              <Text style={styles.statValue}>{userData.hoursLearned}</Text>
-              <Text style={styles.statLabel}>Hours</Text>
-            </Card>
           </View>
 
-          {/* Tabs */}
+          {/* XP Progress (from profile fields xp/xpToNext if you store them there) */}
+          <View style={{ gap: 6 }}>
+            <View
+              style={{ flexDirection: "row", justifyContent: "space-between" }}
+            >
+              <Text style={{ color: C.text, fontWeight: "600", fontSize: 13 }}>
+                Progress to Level {level + 1}
+              </Text>
+              <Text style={{ color: C.xp, fontWeight: "800" }}>
+                {xpWithinLevel}/{xpToNext} XP
+              </Text>
+            </View>
+            <ProgressBar value={progressPct} height={12} tint={C.xp} />
+          </View>
+        </Card>
+
+        {/* Quick Stats Grid (from profile/progress as available) */}
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+          <Card style={styles.statCard}>
+            <View
+              style={[
+                styles.statIcon,
+                { backgroundColor: "rgba(255,92,92,0.12)" },
+              ]}
+            >
+              <Flame size={18} color={C.streak} />
+            </View>
+            <Text style={styles.statValue}>{profile?.streak ?? 0}</Text>
+            <Text style={styles.statLabel}>Streak</Text>
+          </Card>
+
+          <Card style={styles.statCard}>
+            <View
+              style={[
+                styles.statIcon,
+                { backgroundColor: "rgba(55,214,122,0.12)" },
+              ]}
+            >
+              <Star size={18} color={C.success} />
+            </View>
+            <Text style={styles.statValue}>{profile?.badgesEarned ?? 0}</Text>
+            <Text style={styles.statLabel}>Badges</Text>
+          </Card>
+
+          <Card style={styles.statCard}>
+            <View
+              style={[
+                styles.statIcon,
+                { backgroundColor: "rgba(109,141,255,0.12)" },
+              ]}
+            >
+              <Trophy size={18} color={C.primary} />
+            </View>
+            <Text style={styles.statValue}>{profile?.totalPoints ?? 0}</Text>
+            <Text style={styles.statLabel}>Points</Text>
+          </Card>
+
+          <Card style={styles.statCard}>
+            <View
+              style={[
+                styles.statIcon,
+                { backgroundColor: "rgba(142,136,255,0.12)" },
+              ]}
+            >
+              <Clock size={18} color={C.secondary} />
+            </View>
+            <Text style={styles.statValue}>{profile?.hoursLearned ?? 0}</Text>
+            <Text style={styles.statLabel}>Hours</Text>
+          </Card>
+        </View>
+
+        {/* Tabs */}
+        <View style={{ marginTop: 16 }}>
           <TabsHeader
             value={selectedTab}
             onChange={(v) => setSelectedTab(v as any)}
@@ -608,422 +675,304 @@ export default function ProfileSystem() {
           />
         </View>
 
-        {/* Tab Content */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 24 }}>
-          {selectedTab === "overview" && (
-            <>
-              {/* Performance Overview */}
-              <View style={{ gap: 8 }}>
-                <Text style={styles.h3}>Performance Overview</Text>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Card style={{ flex: 1, gap: 8 }}>
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 8,
-                        }}
-                      >
-                        <View style={styles.kpiIcon}>
-                          <Target size={18} color={C.primary} />
-                        </View>
-                        <View>
-                          <Text style={styles.mutedSm}>Quizzes</Text>
-                          <Text style={styles.kpiValue}>
-                            {userData.quizzesCompleted}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                    <Text style={styles.kpiFoot}>Completed</Text>
-                  </Card>
+        {/* Overview (subject mastery: pull from progress doc if present) */}
+        {selectedTab === "overview" && (
+          <View style={{ marginTop: 16, gap: 12 }}>
+            <Text style={styles.h3}>Subject Mastery</Text>
+            {(
+              [
+                "programming",
+                "algorithms",
+                "databases",
+                "networking",
+                "ai",
+                "security",
+              ] as const
+            ).map((id) => {
+              const cfg = {
+                programming: {
+                  name: "Programming",
+                  icon: Code,
+                  color: "#3B82F6",
+                },
+                algorithms: {
+                  name: "Algorithms",
+                  icon: Target,
+                  color: "#10B981",
+                },
+                databases: {
+                  name: "Databases",
+                  icon: Database,
+                  color: "#A855F7",
+                },
+                networking: {
+                  name: "Networking",
+                  icon: Network,
+                  color: "#F59E0B",
+                },
+                ai: { name: "AI/ML", icon: Brain, color: "#EC4899" },
+                security: { name: "Security", icon: Shield, color: "#EF4444" },
+              }[id];
+              const Icon = cfg.icon as LucideIcon;
+              const value = (progress as any)?.[`${id}Progress`] ?? 0; // 0..100 or 0..1 — normalize if needed
+              const pct = value > 1 ? value : value * 100;
 
-                  <Card style={{ flex: 1, gap: 8 }}>
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 8,
-                        }}
-                      >
-                        <View
-                          style={[
-                            styles.kpiIcon,
-                            { backgroundColor: "rgba(142,136,255,0.12)" },
-                          ]}
-                        >
-                          <Swords size={18} color={C.secondary} />
-                        </View>
-                        <View>
-                          <Text style={styles.mutedSm}>Win Rate</Text>
-                          <Text style={styles.kpiValue}>{winRate}%</Text>
-                        </View>
-                      </View>
-                    </View>
-                    <Text style={styles.kpiFoot}>
-                      {userData.duelsWon}/{userData.duelsPlayed} Duels
-                    </Text>
-                  </Card>
-                </View>
-              </View>
-
-              {/* Subject Mastery */}
-              <View style={{ gap: 8 }}>
-                <Text style={styles.h3}>Subject Mastery</Text>
-                <View style={{ gap: 10 }}>
-                  {CS_SUBJECTS.map((s) => {
-                    const Icon = s.icon;
-                    return (
-                      <Card key={s.id} style={{ gap: 10 }}>
-                        <View
-                          style={{
-                            flexDirection: "row",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                          }}
-                        >
-                          <View
-                            style={{
-                              flexDirection: "row",
-                              alignItems: "center",
-                              gap: 12,
-                            }}
-                          >
-                            <View
-                              style={{
-                                width: 40,
-                                height: 40,
-                                borderRadius: 10,
-                                backgroundColor: s.color,
-                                alignItems: "center",
-                                justifyContent: "center",
-                              }}
-                            >
-                              <Icon size={18} color="#fff" />
-                            </View>
-                            <View>
-                              <Text
-                                style={{ color: C.text, fontWeight: "700" }}
-                              >
-                                {s.name}
-                              </Text>
-                              <Text style={styles.mutedSm}>{s.mastery}</Text>
-                            </View>
-                          </View>
-                          <Text style={{ color: C.text, fontWeight: "800" }}>
-                            {s.progress}%
-                          </Text>
-                        </View>
-                        <ProgressBar
-                          value={s.progress}
-                          height={8}
-                          tint={s.color}
-                        />
-                      </Card>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {/* Top Badges */}
-              <View style={{ gap: 8 }}>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <Text style={styles.h3}>Top Badges</Text>
-                  <OutlineButton onPress={() => router.push("/rewards")}>
-                    View All
-                  </OutlineButton>
-                </View>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {TOP_BADGES.map((b) => (
-                    <Card
-                      key={b.id}
-                      tone="success"
-                      style={{ flex: 1, alignItems: "center", gap: 6 }}
-                    >
-                      <Text style={{ fontSize: 22 }}>{b.icon}</Text>
-                      <View style={{ alignItems: "center" }}>
-                        <Text
-                          style={{
-                            color: C.text,
-                            fontWeight: "700",
-                            fontSize: 12,
-                          }}
-                        >
-                          {b.title}
-                        </Text>
-                        <Text style={{ color: C.textMuted, fontSize: 10 }}>
-                          {b.earned}
-                        </Text>
-                      </View>
-                    </Card>
-                  ))}
-                </View>
-              </View>
-            </>
-          )}
-
-          {selectedTab === "stats" && (
-            <>
-              {/* Weekly Progress */}
-              <View style={{ gap: 8 }}>
-                <Text style={styles.h3}>Weekly Progress</Text>
-                <Card style={{ gap: 14 }}>
-                  {STATS_HISTORY.map((w, idx) => (
-                    <View key={w.week} style={{ gap: 8 }}>
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                        }}
-                      >
-                        <Text style={{ color: C.text, fontWeight: "600" }}>
-                          {w.week}
-                        </Text>
-                        <View style={{ flexDirection: "row", gap: 12 }}>
-                          <Text style={styles.mutedXs}>{w.xp} XP</Text>
-                          <Text style={styles.mutedXs}>•</Text>
-                          <Text style={styles.mutedXs}>
-                            {w.quizzes} Quizzes
-                          </Text>
-                          <Text style={styles.mutedXs}>•</Text>
-                          <Text style={styles.mutedXs}>{w.duels} Duels</Text>
-                        </View>
-                      </View>
-                      <ProgressBar value={(w.xp / 800) * 100} height={8} />
-                      {idx < STATS_HISTORY.length - 1 && (
-                        <View
-                          style={{ height: 1, backgroundColor: C.border }}
-                        />
-                      )}
-                    </View>
-                  ))}
-                </Card>
-              </View>
-
-              {/* Detailed Stats */}
-              <View style={{ gap: 8 }}>
-                <Text style={styles.h3}>Detailed Statistics</Text>
-                <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                >
-                  <Card style={styles.statTile}>
-                    <View style={styles.tileHead}>
-                      <View
-                        style={[
-                          styles.tileIcon,
-                          { backgroundColor: "rgba(109,141,255,0.12)" },
-                        ]}
-                      >
-                        <BookOpen size={16} color={C.primary} />
-                      </View>
-                      <Text style={styles.mutedSm}>Total Quizzes</Text>
-                    </View>
-                    <Text style={styles.tileValue}>
-                      {userData.quizzesCompleted}
-                    </Text>
-                    <View style={styles.trendRow}>
-                      <TrendingUp size={12} color={C.success} />
-                      <Text style={[styles.mutedXs, { color: C.success }]}>
-                        +12 this week
-                      </Text>
-                    </View>
-                  </Card>
-
-                  <Card style={styles.statTile}>
-                    <View style={styles.tileHead}>
-                      <View
-                        style={[
-                          styles.tileIcon,
-                          { backgroundColor: "rgba(142,136,255,0.12)" },
-                        ]}
-                      >
-                        <Swords size={16} color={C.secondary} />
-                      </View>
-                      <Text style={styles.mutedSm}>Total Duels</Text>
-                    </View>
-                    <Text style={styles.tileValue}>{userData.duelsPlayed}</Text>
-                    <View style={styles.trendRow}>
-                      <TrendingUp size={12} color={C.success} />
-                      <Text style={[styles.mutedXs, { color: C.success }]}>
-                        +5 this week
-                      </Text>
-                    </View>
-                  </Card>
-
-                  <Card style={styles.statTile}>
-                    <View style={styles.tileHead}>
-                      <View
-                        style={[
-                          styles.tileIcon,
-                          { backgroundColor: "rgba(55,214,122,0.12)" },
-                        ]}
-                      >
-                        <Award size={16} color={C.success} />
-                      </View>
-                      <Text style={styles.mutedSm}>Achievements</Text>
-                    </View>
-                    <Text style={styles.tileValue}>
-                      {userData.badgesEarned}
-                    </Text>
-                    <View style={styles.trendRow}>
-                      <TrendingUp size={12} color={C.success} />
-                      <Text style={[styles.mutedXs, { color: C.success }]}>
-                        +2 this week
-                      </Text>
-                    </View>
-                  </Card>
-
-                  <Card style={styles.statTile}>
-                    <View style={styles.tileHead}>
-                      <View
-                        style={[
-                          styles.tileIcon,
-                          { backgroundColor: "rgba(255,176,32,0.12)" },
-                        ]}
-                      >
-                        <Zap size={16} color={C.xp} />
-                      </View>
-                      <Text style={styles.mutedSm}>Total XP</Text>
-                    </View>
-                    <Text style={styles.tileValue}>{userData.totalPoints}</Text>
-                    <View style={styles.trendRow}>
-                      <TrendingUp size={12} color={C.success} />
-                      <Text style={[styles.mutedXs, { color: C.success }]}>
-                        +720 this week
-                      </Text>
-                    </View>
-                  </Card>
-                </View>
-              </View>
-            </>
-          )}
-
-          {selectedTab === "activity" && (
-            <View style={{ gap: 8 }}>
-              <Text style={styles.h3}>Recent Activity</Text>
-              <View style={{ gap: 8 }}>
-                {RECENT_ACTIVITY.map((a) => (
-                  <Card key={a.id}>
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        gap: 12,
-                        alignItems: "center",
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: 52,
-                          height: 52,
-                          borderRadius: 12,
-                          backgroundColor: "rgba(109,141,255,0.12)",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <Text style={{ fontSize: 22 }}>{a.icon}</Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          numberOfLines={1}
-                          style={{ color: C.text, fontWeight: "700" }}
-                        >
-                          {a.title}
-                        </Text>
-                        <View style={{ flexDirection: "row", gap: 8 }}>
-                          <Text style={styles.mutedXs}>{a.subject}</Text>
-                          <Text style={styles.mutedXs}>•</Text>
-                          <Text style={styles.mutedXs}>+{a.xp} XP</Text>
-                          <Text style={styles.mutedXs}>•</Text>
-                          <Text style={styles.mutedXs}>{a.time}</Text>
-                        </View>
-                      </View>
-                    </View>
-                  </Card>
-                ))}
-              </View>
-            </View>
-          )}
-
-          {selectedTab === "settings" && (
-            <>
-              {/* Avatar selection (only while editing) */}
-              {isEditing && (
-                <View style={{ gap: 8 }}>
-                  <Text style={styles.h3}>Choose Avatar</Text>
-                  <View
-                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                  >
-                    {AVATAR_OPTIONS.map((av) => {
-                      const active = userData.avatar === av.id;
-                      return (
-                        <Pressable
-                          key={av.id}
-                          onPress={() =>
-                            setUserData({ ...userData, avatar: av.id })
-                          }
-                          style={{
-                            width: "31%",
-                            borderRadius: 14,
-                            paddingVertical: 14,
-                            alignItems: "center",
-                            borderWidth: 2,
-                            borderColor: active ? C.primary : "transparent",
-                            backgroundColor: active
-                              ? "rgba(109,141,255,0.08)"
-                              : C.card,
-                          }}
-                        >
-                          <Text style={{ fontSize: 22 }}>{av.emoji}</Text>
-                          <Text
-                            style={{
-                              color: C.text,
-                              fontSize: 12,
-                              marginTop: 6,
-                            }}
-                          >
-                            {av.name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              )}
-
-              {/* Account Settings */}
-              <View style={{ gap: 8 }}>
-                <Text style={styles.h3}>Account Settings</Text>
-                <Card style={{ gap: 14 }}>
+              return (
+                <Card key={id} style={{ gap: 10 }}>
                   <View
                     style={{
                       flexDirection: "row",
                       justifyContent: "space-between",
-                      gap: 10,
+                      alignItems: "center",
                     }}
                   >
-                    <View style={{ flex: 1 }}>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 12,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 10,
+                          backgroundColor: cfg.color,
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Icon size={18} color="#fff" />
+                      </View>
+                      <View>
+                        <Text style={{ color: C.text, fontWeight: "700" }}>
+                          {cfg.name}
+                        </Text>
+                        <Text style={styles.mutedSm}>
+                          {pct >= 80
+                            ? "Advanced"
+                            : pct >= 50
+                            ? "Intermediate"
+                            : pct >= 25
+                            ? "Beginner"
+                            : "Novice"}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={{ color: C.text, fontWeight: "800" }}>
+                      {Math.round(pct)}%
+                    </Text>
+                  </View>
+                  <ProgressBar value={pct} height={8} tint={cfg.color} />
+                </Card>
+              );
+            })}
+          </View>
+        )}
+
+        {/* Stats (simple example using totals) */}
+        {selectedTab === "stats" && (
+          <View style={{ marginTop: 16, gap: 12 }}>
+            <Text style={styles.h3}>Detailed Statistics</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <Card style={styles.statTile}>
+                <View style={styles.tileHead}>
+                  <View
+                    style={[
+                      styles.tileIcon,
+                      { backgroundColor: "rgba(109,141,255,0.12)" },
+                    ]}
+                  >
+                    <BookOpen size={16} color={C.primary} />
+                  </View>
+                  <Text style={styles.mutedSm}>Total Quizzes</Text>
+                </View>
+                <Text style={styles.tileValue}>
+                  {profile?.quizzesCompleted ?? 0}
+                </Text>
+                <View style={styles.trendRow}>
+                  <TrendingUp size={12} color={C.success} />
+                  <Text style={[styles.mutedXs, { color: C.success }]}>
+                    Keep it up!
+                  </Text>
+                </View>
+              </Card>
+
+              <Card style={styles.statTile}>
+                <View style={styles.tileHead}>
+                  <View
+                    style={[
+                      styles.tileIcon,
+                      { backgroundColor: "rgba(142,136,255,0.12)" },
+                    ]}
+                  >
+                    <Swords size={16} color={C.secondary} />
+                  </View>
+                  <Text style={styles.mutedSm}>Total Duels</Text>
+                </View>
+                <Text style={styles.tileValue}>
+                  {profile?.duelsPlayed ?? 0}
+                </Text>
+                <View style={styles.trendRow}>
+                  <TrendingUp size={12} color={C.success} />
+                  <Text style={[styles.mutedXs, { color: C.success }]}>
+                    Win more duels!
+                  </Text>
+                </View>
+              </Card>
+
+              <Card style={styles.statTile}>
+                <View style={styles.tileHead}>
+                  <View
+                    style={[
+                      styles.tileIcon,
+                      { backgroundColor: "rgba(55,214,122,0.12)" },
+                    ]}
+                  >
+                    <Award size={16} color={C.success} />
+                  </View>
+                  <Text style={styles.mutedSm}>Achievements</Text>
+                </View>
+                <Text style={styles.tileValue}>
+                  {profile?.badgesEarned ?? 0}
+                </Text>
+                <View style={styles.trendRow}>
+                  <TrendingUp size={12} color={C.success} />
+                  <Text style={[styles.mutedXs, { color: C.success }]}>
+                    Nice streak!
+                  </Text>
+                </View>
+              </Card>
+
+              <Card style={styles.statTile}>
+                <View style={styles.tileHead}>
+                  <View
+                    style={[
+                      styles.tileIcon,
+                      { backgroundColor: "rgba(255,176,32,0.12)" },
+                    ]}
+                  >
+                    <Zap size={16} color={C.xp} />
+                  </View>
+                  <Text style={styles.mutedSm}>Total XP</Text>
+                </View>
+                <Text style={styles.tileValue}>
+                  {profile?.totalPoints ?? 0}
+                </Text>
+                <View style={styles.trendRow}>
+                  <TrendingUp size={12} color={C.success} />
+                  <Text style={[styles.mutedXs, { color: C.success }]}>
+                    Grinding!
+                  </Text>
+                </View>
+              </Card>
+            </View>
+          </View>
+        )}
+
+        {/* Activity (static for now; wire to your activity collection later) */}
+        {selectedTab === "activity" && (
+          <View style={{ marginTop: 16, gap: 8 }}>
+            <Text style={styles.h3}>Recent Activity</Text>
+            {/* Replace with your Firestore activity feed when ready */}
+            <Card>
+              <Text style={{ color: C.textMuted }}>
+                Hook this to your activity collection.
+              </Text>
+            </Card>
+          </View>
+        )}
+
+        {/* Settings (edit + save to Firestore) */}
+        {selectedTab === "settings" && (
+          <View style={{ marginTop: 16, gap: 12 }}>
+            {isEditing && (
+              <View style={{ gap: 8 }}>
+                <Text style={styles.h3}>Choose Avatar</Text>
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                >
+                  {AVATAR_OPTIONS.map((av) => {
+                    const active = draft.avatarId === av.id;
+                    return (
+                      <Pressable
+                        key={av.id}
+                        onPress={() =>
+                          setDraft((d) => ({ ...d, avatarId: av.id }))
+                        }
+                        style={{
+                          width: "31%",
+                          borderRadius: 14,
+                          paddingVertical: 14,
+                          alignItems: "center",
+                          borderWidth: 2,
+                          borderColor: active ? C.primary : "transparent",
+                          backgroundColor: active
+                            ? "rgba(109,141,255,0.08)"
+                            : C.card,
+                        }}
+                      >
+                        <Text style={{ fontSize: 22 }}>{av.emoji}</Text>
+                        <Text
+                          style={{ color: C.text, fontSize: 12, marginTop: 6 }}
+                        >
+                          {av.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            <Text style={styles.h3}>Account Settings</Text>
+            <Card style={{ gap: 14 }}>
+              {/* Email in profile doc (contactEmail) */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  gap: 10,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Mail size={16} color={C.text} />
+                    <Text
+                      style={{ color: C.text, fontWeight: "700", fontSize: 13 }}
+                    >
+                      Email Address
+                    </Text>
+                  </View>
+                  {isEditingEmail ? (
+                    <TextInput
+                      value={draft.contactEmail}
+                      onChangeText={(t) =>
+                        setDraft((d) => ({ ...d, contactEmail: t }))
+                      }
+                      placeholder="your.email@example.com"
+                      placeholderTextColor={C.textMuted}
+                      keyboardType="email-address"
+                      style={[styles.input, { marginTop: 8 }]}
+                    />
+                  ) : (
+                    <Text style={{ color: C.textMuted, marginTop: 6 }}>
+                      {draft.contactEmail || "—"}
+                    </Text>
+                  )}
+                </View>
+                <View
+                  style={{ alignItems: "flex-end", justifyContent: "center" }}
+                >
+                  <OutlineButton onPress={() => setIsEditingEmail((s) => !s)}>
+                    {isEditingEmail ? (
                       <View
                         style={{
                           flexDirection: "row",
@@ -1031,191 +980,98 @@ export default function ProfileSystem() {
                           gap: 6,
                         }}
                       >
-                        <Mail size={16} color={C.text} />
-                        <Text
-                          style={{
-                            color: C.text,
-                            fontWeight: "700",
-                            fontSize: 13,
-                          }}
-                        >
-                          Email Address
-                        </Text>
+                        <Save size={16} color={C.text} />
+                        <Text style={{ color: C.text }}>Done</Text>
                       </View>
-                      {isEditingEmail ? (
-                        <TextInput
-                          value={userData.email}
-                          onChangeText={(t) =>
-                            setUserData({ ...userData, email: t })
-                          }
-                          placeholder="your.email@example.com"
-                          placeholderTextColor={C.textMuted}
-                          keyboardType="email-address"
-                          style={[styles.input, { marginTop: 8 }]}
-                        />
-                      ) : (
-                        <Text style={{ color: C.textMuted, marginTop: 6 }}>
-                          {userData.email}
-                        </Text>
-                      )}
-                    </View>
-                    <View
-                      style={{
-                        alignItems: "flex-end",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <OutlineButton
-                        onPress={() => setIsEditingEmail((s) => !s)}
-                      >
-                        {isEditingEmail ? (
-                          <View
-                            style={{
-                              flexDirection: "row",
-                              alignItems: "center",
-                              gap: 6,
-                            }}
-                          >
-                            <Save size={16} color={C.text} />
-                            <Text style={{ color: C.text }}>Save</Text>
-                          </View>
-                        ) : (
-                          <View
-                            style={{
-                              flexDirection: "row",
-                              alignItems: "center",
-                              gap: 6,
-                            }}
-                          >
-                            <Edit2 size={16} color={C.text} />
-                            <Text style={{ color: C.text }}>Edit</Text>
-                          </View>
-                        )}
-                      </OutlineButton>
-                    </View>
-                  </View>
-
-                  <View style={{ height: 1, backgroundColor: C.border }} />
-
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <View>
-                      <Text
+                    ) : (
+                      <View
                         style={{
-                          color: C.text,
-                          fontWeight: "700",
-                          fontSize: 13,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 6,
                         }}
                       >
-                        Notifications
-                      </Text>
-                      <Text style={styles.mutedXs}>
-                        Receive daily reminders
-                      </Text>
-                    </View>
-                    <OutlineButton>Enable</OutlineButton>
-                  </View>
-
-                  <View style={{ height: 1, backgroundColor: C.border }} />
-
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <View>
-                      <Text
-                        style={{
-                          color: C.text,
-                          fontWeight: "700",
-                          fontSize: 13,
-                        }}
-                      >
-                        Privacy
-                      </Text>
-                      <Text style={styles.mutedXs}>
-                        Control who sees your profile
-                      </Text>
-                    </View>
-                    <OutlineButton>Public</OutlineButton>
-                  </View>
-
-                  <View style={{ height: 1, backgroundColor: C.border }} />
-
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <View>
-                      <Text
-                        style={{
-                          color: C.text,
-                          fontWeight: "700",
-                          fontSize: 13,
-                        }}
-                      >
-                        Theme
-                      </Text>
-                      <Text style={styles.mutedXs}>Arcade neon theme</Text>
-                    </View>
-                    <OutlineButton>Change</OutlineButton>
-                  </View>
-                </Card>
-              </View>
-
-              {/* Danger Zone */}
-              <View style={{ gap: 8 }}>
-                <Text
-                  style={{
-                    color: C.destructive,
-                    fontWeight: "800",
-                    fontSize: 16,
-                  }}
-                >
-                  Danger Zone
-                </Text>
-                <Card style={{ gap: 10 }}>
-                  <OutlineButton>
-                    <Text style={{ color: C.destructive }}>Reset Progress</Text>
+                        <Edit2 size={16} color={C.text} />
+                        <Text style={{ color: C.text }}>Edit</Text>
+                      </View>
+                    )}
                   </OutlineButton>
-                  <Pressable
-                    style={{
-                      backgroundColor: C.destructive,
-                      paddingVertical: 12,
-                      alignItems: "center",
-                      borderRadius: 12,
-                    }}
-                  >
-                    <Text style={{ color: "white", fontWeight: "700" }}>
-                      Delete Account
-                    </Text>
-                  </Pressable>
-                </Card>
+                </View>
               </View>
-            </>
-          )}
-        </View>
+
+              <View style={{ height: 1, backgroundColor: C.border }} />
+
+              {/* Username & Bio visible in header; toggle via main edit button */}
+              <Text style={styles.mutedXs}>
+                Use the top-right edit/save button to update your username, bio
+                & avatar.
+              </Text>
+            </Card>
+            {/* --- Sign Out --- */}
+            <Text style={styles.h3}>Account</Text>
+            <Card style={{ gap: 10 }}>
+              <Pressable
+                onPress={handleSignOut}
+                style={{
+                  backgroundColor: "transparent",
+                  borderColor: C.border,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  paddingVertical: 12,
+                  alignItems: "center",
+                  flexDirection: "row",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <LogOut size={16} color={C.text} />
+                <Text style={{ color: C.text, fontWeight: "700" }}>
+                  Sign Out
+                </Text>
+              </Pressable>
+            </Card>
+
+            {/* Danger Zone */}
+            <Text
+              style={{ color: C.destructive, fontWeight: "800", fontSize: 16 }}
+            >
+              Danger Zone
+            </Text>
+            <Card style={{ gap: 10 }}>
+              <OutlineButton
+                onPress={() =>
+                  Alert.alert(
+                    "Not implemented",
+                    "Reset Progress is not implemented yet."
+                  )
+                }
+              >
+                <Text style={{ color: C.destructive }}>Reset Progress</Text>
+              </OutlineButton>
+              <Pressable
+                style={{
+                  backgroundColor: C.destructive,
+                  paddingVertical: 12,
+                  alignItems: "center",
+                  borderRadius: 12,
+                }}
+                onPress={() =>
+                  Alert.alert(
+                    "Not implemented",
+                    "Account deletion is not implemented yet."
+                  )
+                }
+              >
+                <Text style={{ color: "white", fontWeight: "700" }}>
+                  Delete Account
+                </Text>
+              </Pressable>
+            </Card>
+          </View>
+        )}
       </ScrollView>
-      {/* Bottom Navigation */}
-      <BottomNavbar
-        routeMap={{
-          home: "/dashboard",
-          quiz: "/quiz",
-          duel: "/pvp",
-          leaderboard: "/leaderboard",
-          profile: "/profile",
-        }}
-      />
+
+      <BottomNavbar />
     </View>
   );
 }
