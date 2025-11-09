@@ -18,7 +18,7 @@ type Props = {
 
 const DEFAULT_ROUTE_MAP: Record<TabKey, string> = {
   home: "/dashboard",
-  quiz: "/quiz",
+  quiz: "/quizzes",
   duel: "/pvp",
   leaderboard: "/leaderboard",
   profile: "/profile",
