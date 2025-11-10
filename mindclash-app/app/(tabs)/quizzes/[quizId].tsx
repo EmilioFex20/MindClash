@@ -329,23 +329,32 @@ export default function QuizByIdScreen() {
     });
   }, [state, perfectSoFar, correctCount, questions, quizId, quiz?.subject]);
 
-  // Load quiz meta + questions
+    // Load quiz meta + questions
   useEffect(() => {
-    if (!quizId) return;
+    if (!quizId) {
+      console.log("No quizId provided");
+      return;
+    }
+    console.log("Loading quiz with ID:", quizId);
+    
     const ref = firestore().doc(`quizzes/${quizId}`);
     const unsubQuiz = ref.onSnapshot((snap) => {
+      console.log("Quiz doc exists:", snap.exists);
       if (!snap.exists) {
+        console.log("Quiz not found in Firebase");
         Alert.alert("Not found", "This quiz no longer exists.");
         router.back();
         return;
       }
-      setQuiz(snap.data() as QuizDoc);
-    });
-
+      const data = snap.data() as QuizDoc;
+      console.log("Quiz data:", data);
+      setQuiz(data);
+    });    console.log("Loading questions for quiz:", quizId);
     const unsubQs = firestore()
       .collection(`quizzes/${quizId}/questions`)
       .orderBy("order", "asc") // if you store an 'order' field
       .onSnapshot((snap) => {
+        console.log("Questions snapshot size:", snap.size);
         const list: Question[] = snap.docs.map((d) => ({
           id: d.id,
           ...(d.data() as Omit<Question, "id">),
@@ -482,7 +491,7 @@ export default function QuizByIdScreen() {
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => router.replace("/(tabs)/daily-quiz")}
             style={{ marginBottom: 12, alignSelf: "flex-start" }}
           >
             <GhostIconButton>

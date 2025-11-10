@@ -39,7 +39,8 @@ import firestore from "@react-native-firebase/firestore";
 import { useAuth } from "@/providers/AuthProvider";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useUserProgress } from "@/hooks/useUserProgress";
-import { BottomNavbar } from "@/components/bottom-navbar";
+import { useNavigationTab } from "@/hooks/useNavigationTab";
+import { Navbar } from "@/components/navbar";
 import { LogOut } from "lucide-react-native";
 import { computeLevel } from "@/utils/level-utils";
 import { XP_PER_LEVEL } from "@/utils/level-utils";
@@ -375,6 +376,7 @@ const TabsHeader: React.FC<{
 
 export default function ProfileSystem() {
   const router = useRouter();
+  const { selectedTab: navTab, setSelectedTab: setNavTab } = useNavigationTab();
   const { uid, signOut } = useAuth();
 
   // Live Firestore reads
@@ -489,7 +491,7 @@ export default function ProfileSystem() {
             marginBottom: 16,
           }}
         >
-          <GhostIconButton onPress={() => router.back()}>
+          <GhostIconButton onPress={() => router.replace("/(tabs)/dashboard")}>
             <ArrowLeft size={18} color={C.text} />
           </GhostIconButton>
           <Text style={{ color: C.text, fontWeight: "800", fontSize: 18 }}>
@@ -1074,7 +1076,7 @@ export default function ProfileSystem() {
         )}
       </ScrollView>
 
-      <BottomNavbar />
+      <Navbar selectedTab={navTab} onSelectTab={setNavTab} />
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Image,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useNavigationTab } from "@/hooks/useNavigationTab";
 import {
   GlobalLeaderboardEntry,
   FriendsLeaderboardEntry,
@@ -26,7 +27,7 @@ import {
   Flame,
   Target,
 } from "lucide-react-native";
-import { BottomNavbar } from "@/components/bottom-navbar";
+import { Navbar } from "@/components/navbar";
 
 /* ---------- Theme ---------- */
 const C = {
@@ -276,12 +277,22 @@ function changeColor(change: string) {
 /* ---------- Screen ---------- */
 export default function LeaderboardScreen() {
   const router = useRouter();
-  const [selectedTab, setSelectedTab] = useState<
+  const { selectedTab: navTab, setSelectedTab: setNavTab } = useNavigationTab();
+  const [selectedSection, setSelectedSection] = useState<
     "global" | "friends" | "weekly" | "subjects"
   >("global");
   const [selectedSubject, setSelectedSubject] = useState<
     "programming" | "algorithms"
   >("programming");
+
+  const handleSectionChange = (section: string) => {
+    setSelectedSection(section as "global" | "friends" | "weekly" | "subjects");
+  };
+
+  useEffect(() => {
+    // Ensure the initial section is set to global when component mounts
+    setSelectedSection("global");
+  }, []);
 
   const currentUser = useMemo(
     () => GLOBAL_LEADERBOARD.find((u) => u.isCurrentUser),
@@ -293,7 +304,10 @@ export default function LeaderboardScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
         {/* Header */}
         <View style={styles.headerRow}>
-          <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+          <Pressable 
+            onPress={() => router.replace("/(tabs)/dashboard")} 
+            style={styles.iconBtn}
+          >
             <ArrowLeft size={18} color={C.text} />
           </Pressable>
           <Text style={styles.title}>Leaderboard</Text>
@@ -332,8 +346,8 @@ export default function LeaderboardScreen() {
 
         {/* Segmented tabs */}
         <Segmented
-          value={selectedTab}
-          onChange={(v) => setSelectedTab(v as any)}
+          value={selectedSection}
+          onChange={(v) => setSelectedSection(v as any)}
           items={[
             { key: "global", label: "Global" },
             { key: "friends", label: "Friends" },
@@ -345,7 +359,7 @@ export default function LeaderboardScreen() {
         <View style={{ height: 14 }} />
 
         {/* Global */}
-        {selectedTab === "global" && (
+        {selectedSection === "global" && (
           <>
             <View style={styles.sectionTitleRow}>
               <Globe size={18} color={C.primary} />
@@ -403,7 +417,7 @@ export default function LeaderboardScreen() {
         )}
 
         {/* Friends */}
-        {selectedTab === "friends" && (
+        {selectedSection === "friends" && (
           <>
             <View
               style={[
@@ -464,7 +478,7 @@ export default function LeaderboardScreen() {
         )}
 
         {/* Weekly */}
-        {selectedTab === "weekly" && (
+        {selectedSection === "weekly" && (
           <>
             <View style={styles.sectionTitleRow}>
               <TrendingUp size={18} color={C.secondary} />
@@ -537,7 +551,7 @@ export default function LeaderboardScreen() {
         )}
 
         {/* Subjects */}
-        {selectedTab === "subjects" && (
+        {selectedSection === "subjects" && (
           <>
             <View style={styles.sectionTitleRow}>
               <Target size={18} color={C.primary} />
@@ -611,7 +625,7 @@ export default function LeaderboardScreen() {
           </>
         )}
       </ScrollView>
-      <BottomNavbar />
+      <Navbar selectedTab={navTab} onSelectTab={setNavTab} />
     </View>
   );
 }

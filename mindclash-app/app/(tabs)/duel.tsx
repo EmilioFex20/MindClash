@@ -24,6 +24,7 @@ import {
   CheckCircle,
   XCircle,
 } from "lucide-react-native";
+import { Navbar } from "@/components/navbar";
 import { useAuth } from "@/providers/AuthProvider";
 import {
   findOrCreateOpenMatch,
@@ -36,6 +37,7 @@ import {
   createWaitingMatchForInvite, // <— add this
 } from "@/lib/duel";
 import { useMatch } from "@/hooks/useMatch";
+import { useNavigationTab } from "@/hooks/useNavigationTab";
 import firestore from "@react-native-firebase/firestore";
 import { useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
@@ -283,6 +285,7 @@ type DuelState = "lobby" | "matchmaking" | "versus" | "playing" | "results";
 
 export default function DuelScreen() {
   const router = useRouter();
+  const { selectedTab, setSelectedTab } = useNavigationTab();
 
   const [matchId, setMatchId] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
@@ -656,7 +659,7 @@ export default function DuelScreen() {
                 alignItems: "center",
               }}
             >
-              <GhostIconButton onPress={() => router.back()}>
+              <GhostIconButton onPress={() => router.replace("/(tabs)/dashboard")}>
                 <ArrowLeft size={18} color={C.text} />
               </GhostIconButton>
               <View
@@ -1299,6 +1302,7 @@ export default function DuelScreen() {
             );
           })()}
       </ScrollView>
+      <Navbar selectedTab={selectedTab} onSelectTab={setSelectedTab} />
     </View>
   );
 
