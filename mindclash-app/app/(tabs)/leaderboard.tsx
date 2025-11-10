@@ -36,8 +36,8 @@ const C = {
   border: "rgba(255,255,255,0.08)",
   text: "#F6F7FB",
   muted: "rgba(246,247,251,0.65)",
-  primary: "#6D8DFF",
-  secondary: "#8E88FF",
+  primary: "#E422DD",
+  secondary: "#E422DD",
   success: "#37D67A",
   destructive: "#FF4D4F",
   streak: "#FF5C5C",
@@ -319,8 +319,8 @@ export default function LeaderboardScreen() {
           <Card
             style={{
               marginBottom: 12,
-              borderColor: "rgba(109,141,255,0.25)",
-              backgroundColor: "rgba(109,141,255,0.08)",
+              borderColor: "#E422DD",
+              backgroundColor: "rgba(228, 34, 221, 0.08)",
             }}
           >
             <View style={styles.row}>
@@ -372,8 +372,23 @@ export default function LeaderboardScreen() {
                   key={user.rank}
                   style={[
                     user.isCurrentUser && {
-                      backgroundColor: "rgba(109,141,255,0.08)",
-                      borderColor: "rgba(109,141,255,0.25)",
+                      backgroundColor: "rgba(228, 34, 221, 0.08)",
+                      borderColor: "#E422DD",
+                    },
+                    user.rank === 1 && {
+                      borderColor: "#EAB308",
+                      borderWidth: 1,
+                      backgroundColor: "rgba(234,179,8,0.1)",
+                    },
+                    user.rank === 2 && {
+                      borderColor: "#9CA3AF",
+                      borderWidth: 1,
+                      backgroundColor: "rgba(156,163,175,0.1)",
+                    },
+                    user.rank === 3 && {
+                      borderColor: "#D97706",
+                      borderWidth: 1,
+                      backgroundColor: "rgba(217,119,6,0.1)",
                     },
                   ]}
                 >
@@ -683,8 +698,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   segmentActive: {
-    backgroundColor: "rgba(109,141,255,0.15)",
-    borderColor: C.primary,
+    backgroundColor: "rgba(228, 34, 221, 0.15)",
+    borderColor: "#E422DD",
   },
   sectionTitleRow: {
     flexDirection: "row",
@@ -710,7 +725,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pillActive: {
-    backgroundColor: "rgba(109,141,255,0.15)",
-    borderColor: C.primary,
+    backgroundColor: "rgba(228, 34, 221, 0.15)",
+    borderColor: "#E422DD",
   },
 });

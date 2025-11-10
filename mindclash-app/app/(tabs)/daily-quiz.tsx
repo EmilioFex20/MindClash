@@ -216,7 +216,7 @@ const ProgressBar = ({
       style={{
         height: "100%",
         width: `${Math.max(0, Math.min(100, value))}%`,
-        backgroundColor: C.primary,
+        backgroundColor: "#E422DD",
       }}
     />
   </View>
@@ -421,7 +421,7 @@ export default function DailyQuizScreen() {
 
         {/* PLAYING */}
         {state === "playing" && (
-          <>
+          <View>
             <View style={{ gap: 12, marginBottom: 12 }}>
               <View
                 style={{
@@ -455,15 +455,7 @@ export default function DailyQuizScreen() {
               </View>
             </Card>
 
-            <View style={{ height: 12 }} />
-            <Card style={{ backgroundColor: C.card2 }}>
-              <Text style={{ color: C.muted, marginBottom: 8 }}>
-                Time remaining
-              </Text>
-              <ProgressBar value={(remainingMs / PER_QUESTION_MS) * 100} />
-            </Card>
-
-            <View style={{ height: 12 }} />
+            <View style={{ height: 20 }} />
             <View style={{ gap: 10 }}>
               {q.options.map((opt, i) => {
                 const isActive = selected === i;
@@ -529,7 +521,7 @@ export default function DailyQuizScreen() {
                 );
               })}
             </View>
-          </>
+          </View>
         )}
 
         {/* RESULTS */}
@@ -569,10 +561,10 @@ export default function DailyQuizScreen() {
             </View>
 
             <PrimaryButton onPress={startQuiz}>
-              <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+              <Text style={{ color: "white", fontWeight: "800" }}>
                 Try Again
               </Text>
-              <Zap size={18} color="#0B0B10" />
+              <Zap size={18} color="white" />
             </PrimaryButton>
             <OutlineButton onPress={() => router.back()}>
               <Text style={{ color: C.text, fontWeight: "800" }}>Back</Text>
@@ -585,7 +577,9 @@ export default function DailyQuizScreen() {
   );
 }
 
-function Row({
+
+
+const Row = ({
   label,
   value,
   valueColor = C.text,
@@ -593,11 +587,9 @@ function Row({
   label: string;
   value: string;
   valueColor?: string;
-}) {
-  return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-      <Text style={{ color: C.muted }}>{label}</Text>
-      <Text style={{ color: valueColor, fontWeight: "800" }}>{value}</Text>
-    </View>
-  );
-}
+}) => (
+  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+    <Text style={{ color: C.muted }}>{label}</Text>
+    <Text style={{ color: valueColor, fontWeight: "800" }}>{value}</Text>
+  </View>
+);
