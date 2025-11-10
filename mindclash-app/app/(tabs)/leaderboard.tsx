@@ -1,0 +1,688 @@
+import React, { useMemo, useState } from "react";
+import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import { useRouter } from "expo-router";
+import {
+  Crown,
+  Medal,
+  Star,
+  Users,
+  Globe,
+  ArrowLeft,
+  TrendingUp,
+  Flame,
+  Target,
+} from "lucide-react-native";
+import { BottomNavbar } from "@/components/bottom-navbar";
+
+/* ---------- Theme ---------- */
+const C = {
+  bg: "#0B0B10",
+  card: "#12131A",
+  border: "rgba(255,255,255,0.08)",
+  text: "#F6F7FB",
+  muted: "rgba(246,247,251,0.65)",
+  primary: "#6D8DFF",
+  secondary: "#8E88FF",
+  success: "#37D67A",
+  destructive: "#FF4D4F",
+  streak: "#FF5C5C",
+};
+
+/* ---------- Mock Data (same structure) ---------- */
+const GLOBAL_LEADERBOARD = [
+  {
+    rank: 1,
+    username: "AlgoMaster",
+    avatar: "🤖",
+    level: 12,
+    xp: 8750,
+    streak: 45,
+    badges: 28,
+    country: "US",
+    isCurrentUser: false,
+  },
+  {
+    rank: 2,
+    username: "CodeWizard",
+    avatar: "🧙‍♂️",
+    level: 11,
+    xp: 8200,
+    streak: 32,
+    badges: 25,
+    country: "CA",
+    isCurrentUser: false,
+  },
+  {
+    rank: 3,
+    username: "DataNinja",
+    avatar: "🥷",
+    level: 10,
+    xp: 7890,
+    streak: 28,
+    badges: 23,
+    country: "UK",
+    isCurrentUser: false,
+  },
+  {
+    rank: 4,
+    username: "ByteHunter",
+    avatar: "🦸‍♀️",
+    level: 10,
+    xp: 7650,
+    streak: 21,
+    badges: 22,
+    country: "DE",
+    isCurrentUser: false,
+  },
+  {
+    rank: 5,
+    username: "StackOverflow",
+    avatar: "📚",
+    level: 9,
+    xp: 7200,
+    streak: 19,
+    badges: 20,
+    country: "FR",
+    isCurrentUser: false,
+  },
+  {
+    rank: 42,
+    username: "CodeNinja",
+    avatar: "🥷",
+    level: 5,
+    xp: 3420,
+    streak: 7,
+    badges: 12,
+    country: "US",
+    isCurrentUser: true,
+  },
+];
+
+const FRIENDS_LEADERBOARD = [
+  {
+    rank: 1,
+    username: "CodeNinja",
+    avatar: "🥷",
+    level: 5,
+    xp: 3420,
+    streak: 7,
+    badges: 12,
+    isCurrentUser: true,
+  },
+  {
+    rank: 2,
+    username: "DevFriend1",
+    avatar: "👨‍💻",
+    level: 4,
+    xp: 2890,
+    streak: 5,
+    badges: 9,
+    isCurrentUser: false,
+  },
+  {
+    rank: 3,
+    username: "StudyBuddy",
+    avatar: "📖",
+    level: 4,
+    xp: 2650,
+    streak: 12,
+    badges: 11,
+    isCurrentUser: false,
+  },
+  {
+    rank: 4,
+    username: "JSExplorer",
+    avatar: "🚀",
+    level: 3,
+    xp: 2100,
+    streak: 3,
+    badges: 7,
+    isCurrentUser: false,
+  },
+];
+
+const WEEKLY_LEADERS = [
+  {
+    rank: 1,
+    username: "WeeklyChamp",
+    avatar: "⚡",
+    weeklyXP: 850,
+    change: "+5",
+  },
+  {
+    rank: 2,
+    username: "CodeNinja",
+    avatar: "🥷",
+    weeklyXP: 720,
+    change: "+12",
+    isCurrentUser: true,
+  },
+  {
+    rank: 3,
+    username: "QuizMaster",
+    avatar: "🎯",
+    weeklyXP: 680,
+    change: "-1",
+  },
+];
+
+const SUBJECT_LEADERS = {
+  programming: [
+    { rank: 1, username: "CodeGuru", avatar: "💻", score: 95 },
+    {
+      rank: 2,
+      username: "CodeNinja",
+      avatar: "🥷",
+      score: 87,
+      isCurrentUser: true,
+    },
+    { rank: 3, username: "DevMaster", avatar: "🚀", score: 82 },
+  ],
+  algorithms: [
+    { rank: 1, username: "AlgoKing", avatar: "👑", score: 98 },
+    { rank: 2, username: "SortMaster", avatar: "📊", score: 91 },
+    {
+      rank: 3,
+      username: "CodeNinja",
+      avatar: "🥷",
+      score: 76,
+      isCurrentUser: true,
+    },
+  ],
+} as const;
+
+/* ---------- Tiny UI primitives ---------- */
+const Card = ({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: any;
+}) => <View style={[styles.card, style]}>{children}</View>;
+
+const Badge = ({ children }: { children: React.ReactNode }) => (
+  <View style={styles.badge}>
+    <Text style={{ color: C.text, fontSize: 12, fontWeight: "700" }}>
+      {children}
+    </Text>
+  </View>
+);
+
+const Segmented = ({
+  value,
+  onChange,
+  items,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  items: { key: string; label: string }[];
+}) => (
+  <View style={styles.segmentedRow}>
+    {items.map((it) => {
+      const active = value === it.key;
+      return (
+        <Pressable
+          key={it.key}
+          onPress={() => onChange(it.key)}
+          style={[styles.segment, active && styles.segmentActive]}
+        >
+          <Text
+            style={{
+              color: active ? C.text : C.muted,
+              fontWeight: active ? "800" : "600",
+            }}
+          >
+            {it.label}
+          </Text>
+        </Pressable>
+      );
+    })}
+  </View>
+);
+
+/* ---------- Helpers ---------- */
+function RankIcon({ rank }: { rank: number }) {
+  if (rank === 1) return <Crown size={18} color="#EAB308" />;
+  if (rank === 2) return <Medal size={18} color="#9CA3AF" />;
+  if (rank === 3) return <Medal size={18} color="#D97706" />;
+  return <Text style={{ color: C.muted, fontWeight: "800" }}>#{rank}</Text>;
+}
+function rankBadgeStyle(rank: number) {
+  if (rank === 1) return { backgroundColor: "rgba(234,179,8,0.25)" };
+  if (rank === 2) return { backgroundColor: "rgba(156,163,175,0.25)" };
+  if (rank === 3) return { backgroundColor: "rgba(217,119,6,0.25)" };
+  return { backgroundColor: "rgba(255,255,255,0.05)" };
+}
+function changeColor(change: string) {
+  if (change.startsWith("+")) return C.success;
+  if (change.startsWith("-")) return C.destructive;
+  return C.muted;
+}
+
+/* ---------- Screen ---------- */
+export default function LeaderboardScreen() {
+  const router = useRouter();
+  const [selectedTab, setSelectedTab] = useState<
+    "global" | "friends" | "weekly" | "subjects"
+  >("global");
+  const [selectedSubject, setSelectedSubject] = useState<
+    "programming" | "algorithms"
+  >("programming");
+
+  const currentUser = useMemo(
+    () => GLOBAL_LEADERBOARD.find((u) => u.isCurrentUser),
+    []
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+            <ArrowLeft size={18} color={C.text} />
+          </Pressable>
+          <Text style={styles.title}>Leaderboard</Text>
+          <View style={{ width: 36 }} />
+        </View>
+
+        {/* Current user card */}
+        {currentUser && (
+          <Card
+            style={{
+              marginBottom: 12,
+              borderColor: "rgba(109,141,255,0.25)",
+              backgroundColor: "rgba(109,141,255,0.08)",
+            }}
+          >
+            <View style={styles.row}>
+              <View
+                style={[styles.avatarBox, rankBadgeStyle(currentUser.rank)]}
+              >
+                <Text style={{ fontSize: 20 }}>{currentUser.avatar}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.row}>
+                  <Text style={styles.username}>{currentUser.username}</Text>
+                  <Badge>You</Badge>
+                </View>
+                <Text style={{ color: C.muted, fontSize: 12 }}>
+                  Rank #{currentUser.rank} • Level {currentUser.level} •{" "}
+                  {currentUser.xp} XP
+                </Text>
+              </View>
+              <RankIcon rank={currentUser.rank} />
+            </View>
+          </Card>
+        )}
+
+        {/* Segmented tabs */}
+        <Segmented
+          value={selectedTab}
+          onChange={(v) => setSelectedTab(v as any)}
+          items={[
+            { key: "global", label: "Global" },
+            { key: "friends", label: "Friends" },
+            { key: "weekly", label: "Weekly" },
+            { key: "subjects", label: "Subjects" },
+          ]}
+        />
+
+        <View style={{ height: 14 }} />
+
+        {/* Global */}
+        {selectedTab === "global" && (
+          <>
+            <View style={styles.sectionTitleRow}>
+              <Globe size={18} color={C.primary} />
+              <Text style={styles.sectionTitle}>Global Rankings</Text>
+            </View>
+
+            <View style={{ gap: 10 }}>
+              {GLOBAL_LEADERBOARD.slice(0, 10).map((user) => (
+                <Card
+                  key={user.rank}
+                  style={[
+                    user.isCurrentUser && {
+                      backgroundColor: "rgba(109,141,255,0.08)",
+                      borderColor: "rgba(109,141,255,0.25)",
+                    },
+                  ]}
+                >
+                  <View style={styles.row}>
+                    <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
+                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={[styles.row, { marginBottom: 2 }]}>
+                        <Text style={styles.username}>{user.username}</Text>
+                        {user.isCurrentUser && <Badge>You</Badge>}
+                        <Text style={{ color: C.muted, fontSize: 12 }}>
+                          {user.country}
+                        </Text>
+                      </View>
+                      <View style={[styles.row, { gap: 14 }]}>
+                        <Text style={styles.mutedSmall}>
+                          Level {user.level}
+                        </Text>
+                        <Text style={styles.mutedSmall}>{user.xp} XP</Text>
+                        <View style={styles.row}>
+                          <Flame size={12} color={C.streak} />
+                          <Text style={[styles.mutedSmall, { marginLeft: 4 }]}>
+                            {user.streak}
+                          </Text>
+                        </View>
+                        <View style={styles.row}>
+                          <Star size={12} color={C.success} />
+                          <Text style={[styles.mutedSmall, { marginLeft: 4 }]}>
+                            {user.badges}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                    <RankIcon rank={user.rank} />
+                  </View>
+                </Card>
+              ))}
+            </View>
+          </>
+        )}
+
+        {/* Friends */}
+        {selectedTab === "friends" && (
+          <>
+            <View
+              style={[
+                styles.row,
+                { justifyContent: "space-between", marginBottom: 10 },
+              ]}
+            >
+              <View style={styles.row}>
+                <Users size={18} color={C.secondary} />
+                <Text style={styles.sectionTitle}>Friends Rankings</Text>
+              </View>
+              <Pressable style={styles.outlineBtn}>
+                <Text style={{ color: C.text, fontWeight: "700" }}>
+                  Add Friends
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={{ gap: 10 }}>
+              {FRIENDS_LEADERBOARD.map((user) => (
+                <Card
+                  key={user.rank}
+                  style={[
+                    user.isCurrentUser && {
+                      backgroundColor: "rgba(109,141,255,0.08)",
+                      borderColor: "rgba(109,141,255,0.25)",
+                    },
+                  ]}
+                >
+                  <View style={styles.row}>
+                    <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
+                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={[styles.row, { marginBottom: 2 }]}>
+                        <Text style={styles.username}>{user.username}</Text>
+                        {user.isCurrentUser && <Badge>You</Badge>}
+                      </View>
+                      <View style={[styles.row, { gap: 14 }]}>
+                        <Text style={styles.mutedSmall}>
+                          Level {user.level}
+                        </Text>
+                        <Text style={styles.mutedSmall}>{user.xp} XP</Text>
+                        <View style={styles.row}>
+                          <Flame size={12} color={C.streak} />
+                          <Text style={[styles.mutedSmall, { marginLeft: 4 }]}>
+                            {user.streak}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                    <RankIcon rank={user.rank} />
+                  </View>
+                </Card>
+              ))}
+            </View>
+          </>
+        )}
+
+        {/* Weekly */}
+        {selectedTab === "weekly" && (
+          <>
+            <View style={styles.sectionTitleRow}>
+              <TrendingUp size={18} color={C.secondary} />
+              <Text style={styles.sectionTitle}>
+                This Week's Top Performers
+              </Text>
+            </View>
+
+            <Card
+              style={{
+                backgroundColor: "rgba(142,136,255,0.08)",
+                borderColor: "rgba(142,136,255,0.25)",
+              }}
+            >
+              <View style={{ alignItems: "center", gap: 6 }}>
+                <Text style={{ color: C.muted, fontSize: 12 }}>
+                  Week ends in
+                </Text>
+                <Text
+                  style={{ color: C.text, fontWeight: "800", fontSize: 18 }}
+                >
+                  2 days
+                </Text>
+                <Text style={{ color: C.muted, fontSize: 12 }}>
+                  Keep learning to climb higher!
+                </Text>
+              </View>
+            </Card>
+
+            <View style={{ gap: 10, marginTop: 10 }}>
+              {WEEKLY_LEADERS.map((user) => (
+                <Card
+                  key={user.rank}
+                  style={[
+                    user.isCurrentUser && {
+                      backgroundColor: "rgba(109,141,255,0.08)",
+                      borderColor: "rgba(109,141,255,0.25)",
+                    },
+                  ]}
+                >
+                  <View style={styles.row}>
+                    <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
+                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={[styles.row, { marginBottom: 2 }]}>
+                        <Text style={styles.username}>{user.username}</Text>
+                        {user.isCurrentUser && <Badge>You</Badge>}
+                      </View>
+                      <View style={[styles.row, { gap: 14 }]}>
+                        <Text style={styles.mutedSmall}>
+                          {user.weeklyXP} XP this week
+                        </Text>
+                        <Text
+                          style={[
+                            styles.mutedSmall,
+                            { color: changeColor(user.change) },
+                          ]}
+                        >
+                          {user.change} positions
+                        </Text>
+                      </View>
+                    </View>
+                    <RankIcon rank={user.rank} />
+                  </View>
+                </Card>
+              ))}
+            </View>
+          </>
+        )}
+
+        {/* Subjects */}
+        {selectedTab === "subjects" && (
+          <>
+            <View style={styles.sectionTitleRow}>
+              <Target size={18} color={C.primary} />
+              <Text style={styles.sectionTitle}>Subject Rankings</Text>
+            </View>
+
+            <View style={[styles.row, { gap: 8, marginBottom: 10 }]}>
+              <Pressable
+                onPress={() => setSelectedSubject("programming")}
+                style={[
+                  styles.pill,
+                  selectedSubject === "programming" && styles.pillActive,
+                ]}
+              >
+                <Text
+                  style={{
+                    color: selectedSubject === "programming" ? C.text : C.muted,
+                    fontWeight: "800",
+                  }}
+                >
+                  Programming
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setSelectedSubject("algorithms")}
+                style={[
+                  styles.pill,
+                  selectedSubject === "algorithms" && styles.pillActive,
+                ]}
+              >
+                <Text
+                  style={{
+                    color: selectedSubject === "algorithms" ? C.text : C.muted,
+                    fontWeight: "800",
+                  }}
+                >
+                  Algorithms
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={{ gap: 10 }}>
+              {SUBJECT_LEADERS[selectedSubject].map((user) => (
+                <Card
+                  key={user.rank}
+                  style={[
+                    user && {
+                      backgroundColor: "rgba(109,141,255,0.08)",
+                      borderColor: "rgba(109,141,255,0.25)",
+                    },
+                  ]}
+                >
+                  <View style={styles.row}>
+                    <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
+                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={[styles.row, { marginBottom: 2 }]}>
+                        <Text style={styles.username}>{user.username}</Text>
+                        {user && <Badge>You</Badge>}
+                      </View>
+                      <Text style={styles.mutedSmall}>
+                        Average Score: {user.score}%
+                      </Text>
+                    </View>
+                    <RankIcon rank={user.rank} />
+                  </View>
+                </Card>
+              ))}
+            </View>
+          </>
+        )}
+      </ScrollView>
+      <BottomNavbar />
+    </View>
+  );
+}
+
+/* ---------- Styles ---------- */
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: C.card,
+    borderColor: C.border,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    padding: 14,
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderColor: C.border,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  title: { color: C.text, fontWeight: "800", fontSize: 18 },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  avatarBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 6,
+  },
+  username: { color: C.text, fontWeight: "800" },
+  mutedSmall: { color: C.muted, fontSize: 12 },
+  badge: {
+    borderColor: C.border,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  segmentedRow: { flexDirection: "row", gap: 8 },
+  segment: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderColor: C.border,
+    borderWidth: 1,
+  },
+  segmentActive: {
+    backgroundColor: "rgba(109,141,255,0.15)",
+    borderColor: C.primary,
+  },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
+  sectionTitle: { color: C.text, fontWeight: "800", fontSize: 16 },
+  outlineBtn: {
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderColor: C.border,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pill: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderColor: C.border,
+    borderWidth: 1,
+  },
+  pillActive: {
+    backgroundColor: "rgba(109,141,255,0.15)",
+    borderColor: C.primary,
+  },
+});

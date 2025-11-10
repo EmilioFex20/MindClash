@@ -19,6 +19,7 @@ import { avatarEmojiFromId } from "@/utils/avatar";
 import { BottomNavbar } from "@/components/bottom-navbar";
 import { computeLevel } from "@/utils/level-utils";
 import { XP_PER_LEVEL } from "@/utils/level-utils";
+import { useRouter } from "expo-router";
 
 interface Subject {
   id: string;
@@ -90,6 +91,7 @@ const ProgressBar1: React.FC<{
 );
 
 export default function Dashboard() {
+  const router = useRouter();
   const { profile, loading: profileLoading } = useUserProfile();
   const { progress, loading: progressLoading } = useUserProgress(); // or remove
   const loading = profileLoading || progressLoading;
@@ -723,9 +725,14 @@ export default function Dashboard() {
               marginHorizontal: 12,
             }}
           >
-            {CS_SUBJECTS.map((sub, index) => (
-              <View
+            {CS_SUBJECTS.map((sub) => (
+              <Pressable
                 key={sub.id}
+                onPress={() => {
+                  router.push(
+                    `/quizzes?subject=${encodeURIComponent(sub.name)}`
+                  );
+                }}
                 style={[
                   styles.card,
                   {
@@ -763,6 +770,7 @@ export default function Dashboard() {
                     </Text>
                   </View>
                 </View>
+
                 <ProgressBar
                   progress={sub.progress / 100}
                   color="#e423dd"
@@ -773,8 +781,8 @@ export default function Dashboard() {
                     backgroundColor: "#2a2c42",
                   }}
                 />
-              </View>
-            ))}
+              </Pressable>
+            ))}{" "}
           </View>
         </View>
 
@@ -840,15 +848,7 @@ export default function Dashboard() {
         </View>
       </ScrollView>
       {/* Bottom Navigation */}
-      <BottomNavbar
-        routeMap={{
-          home: "/dashboard",
-          quiz: "/quizzes",
-          duel: "/pvp",
-          leaderboard: "/leaderboard",
-          profile: "/profile",
-        }}
-      />
+      <BottomNavbar />
     </View>
   );
 }
