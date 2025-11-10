@@ -782,7 +782,7 @@ export default function Dashboard() {
                   }}
                 />
               </Pressable>
-            ))}{" "}
+            ))}
           </View>
         </View>
 
