@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Share,
   Alert,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -799,9 +800,11 @@ export default function DuelScreen() {
                             justifyContent: "center",
                           }}
                         >
-                          <Text style={{ fontSize: 18 }}>
-                            {u.avatar ?? "👤"}
-                          </Text>
+                          <Image
+                            source={u.avatar ?? require("@/assets/emojis/robot.png")}
+                            style={{ width: 32, height: 32 }}
+                            resizeMode="contain"
+                          />
                         </View>
                         <View>
                           <Text style={{ color: C.text, fontWeight: "800" }}>

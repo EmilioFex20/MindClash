@@ -7,11 +7,13 @@ import {
   ScrollView,
   SafeAreaView,
   Alert,
+  Image,
 } from "react-native";
 import { ProgressBar } from "react-native-paper";
 import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@react-navigation/native";
+import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AVATAR_OPTIONS } from "@/constants/user";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -144,8 +146,8 @@ export default function Dashboard() {
 
         // Update profile with stored data if available
         if (storedUsername && storedAvatar) {
-          const avatarEmoji =
-            AVATAR_OPTIONS.find((a) => a.id === storedAvatar)?.emoji || "👤";
+          const avatarSource =
+            AVATAR_OPTIONS.find((a) => a.id === storedAvatar)?.emojiSource || require("@/assets/emojis/robot.png");
           setUserProfile({
             username: storedUsername,
             avatar: avatarEmoji,
@@ -515,7 +517,11 @@ export default function Dashboard() {
                 end={{ x: 1, y: 1 }}
                 style={styles.avatar}
               >
-                <Text style={{ fontSize: 24 }}>{avatarEmoji}</Text>
+                <Image
+                  source={avatarEmoji}
+                  style={{ width: 42, height: 42 }}
+                  resizeMode="contain"
+                />
               </LinearGradient>
             </View>
             <View>

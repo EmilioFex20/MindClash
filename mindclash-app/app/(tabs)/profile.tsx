@@ -8,6 +8,8 @@ import {
   ScrollView,
   StyleSheet,
   Alert,
+  Image,
+  ImageSourcePropType,
 } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -41,6 +43,7 @@ import { BottomNavbar } from "@/components/bottom-navbar";
 import { LogOut } from "lucide-react-native";
 import { computeLevel } from "@/utils/level-utils";
 import { XP_PER_LEVEL } from "@/utils/level-utils";
+import { AVATAR_OPTIONS } from "@/constants/user";
 
 /* ---------- Design tokens ---------- */
 const C = {
@@ -60,14 +63,6 @@ const C = {
 
 type LucideIcon = React.ComponentType<{ size?: number; color?: string }>;
 
-const AVATAR_OPTIONS = [
-  { id: "robot", emoji: "🤖", name: "Robo Coder" },
-  { id: "wizard", emoji: "🧙‍♂️", name: "Code Wizard" },
-  { id: "ninja", emoji: "🥷", name: "Bug Ninja" },
-  { id: "scientist", emoji: "👩‍🔬", name: "Data Scientist" },
-  { id: "astronaut", emoji: "👨‍🚀", name: "Space Explorer" },
-  { id: "superhero", emoji: "🦸‍♀️", name: "Code Hero" },
-];
 
 const CS_SUBJECTS: Array<{
   id: string;
@@ -429,8 +424,8 @@ export default function ProfileSystem() {
   }, [profile]);
 
   // Derived UI values
-  const avatarEmoji = useMemo(() => {
-    return AVATAR_OPTIONS.find((a) => a.id === draft.avatarId)?.emoji ?? "🙂";
+  const avatarEmoji = useMemo<ImageSourcePropType>(() => {
+    return AVATAR_OPTIONS.find((a) => a.id === draft.avatarId)?.emojiSource ?? require("@/assets/emojis/robot.png");
   }, [draft.avatarId]);
 
   const rank = progress?.rank ?? profile?.rank ?? 999;
@@ -528,7 +523,11 @@ export default function ProfileSystem() {
                 justifyContent: "center",
               }}
             >
-              <Text style={{ fontSize: 28 }}>{avatarEmoji}</Text>
+              <Image
+                source={avatarEmoji}
+                style={{ width: 42, height: 42 }}
+                resizeMode="contain"
+              />
             </View>
 
             <View style={{ flex: 1, gap: 6 }}>
@@ -913,7 +912,11 @@ export default function ProfileSystem() {
                             : C.card,
                         }}
                       >
-                        <Text style={{ fontSize: 22 }}>{av.emoji}</Text>
+                        <Image 
+                          source={av.emojiSource}
+                          style={{ width: 32, height: 32 }}
+                          resizeMode="contain"
+                        />
                         <Text
                           style={{ color: C.text, fontSize: 12, marginTop: 6 }}
                         >

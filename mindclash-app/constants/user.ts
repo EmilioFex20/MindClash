@@ -1,14 +1,14 @@
 interface AvatarOption {
   id: string;
-  emoji: string;
+  emojiSource: any; // Para la importación de imágenes
   name: string;
 }
 
 export const AVATAR_OPTIONS: AvatarOption[] = [
-  { id: "robot", emoji: "🤖", name: "Robo Coder" },
-  { id: "wizard", emoji: "🧙‍♂️", name: "Code Wizard" },
-  { id: "ninja", emoji: "🥷", name: "Bug Ninja" },
-  { id: "scientist", emoji: "👩‍🔬", name: "Data Scientist" },
-  { id: "astronaut", emoji: "👨‍🚀", name: "Space Explorer" },
-  { id: "superhero", emoji: "🦸‍♀️", name: "Code Hero" },
+  { id: "robot", emojiSource: require("@/assets/emojis/robot.png"), name: "Robo Coder" },
+  { id: "wizard", emojiSource: require("@/assets/emojis/wizard.png"), name: "Code Wizard" },
+  { id: "ninja", emojiSource: require("@/assets/emojis/ninja.png"), name: "Bug Ninja" },
+  { id: "scientist", emojiSource: require("@/assets/emojis/scientist.png"), name: "Data Scientist" },
+  { id: "astronaut", emojiSource: require("@/assets/emojis/astronaut.png"), name: "Space Explorer" },
+  { id: "superhero", emojiSource: require("@/assets/emojis/superhero.png"), name: "Code Hero" },
 ];
