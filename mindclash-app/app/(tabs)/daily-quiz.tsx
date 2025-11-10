@@ -10,6 +10,7 @@ import {
   Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigationTab } from "@/hooks/useNavigationTab";
 import {
   ArrowLeft,
@@ -108,7 +109,7 @@ const PrimaryButton = ({
   onPress,
   children,
   disabled,
-  tint = C.primary,
+  style,
 }: any) => (
   <Pressable
     onPress={onPress}
@@ -119,14 +120,22 @@ const PrimaryButton = ({
         borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: disabled ? "rgba(109,141,255,0.4)" : tint,
         opacity: pressed ? 0.9 : 1,
-        flexDirection: "row",
-        gap: 8,
+        overflow: "hidden",
+        alignSelf: "stretch",
       },
+      style,
     ]}
   >
-    {children}
+    <LinearGradient
+      colors={["#E83CAF", "#4B6AE8"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={StyleSheet.absoluteFill}
+    />
+    <View style={{ flexDirection: "row", gap: 8, opacity: disabled ? 0.4 : 1 }}>
+      {children}
+    </View>
   </Pressable>
 );
 
@@ -359,40 +368,53 @@ export default function DailyQuizScreen() {
 
         {/* START */}
         {state === "start" && (
-          <Card className="p-6" style={{ alignItems: "center", gap: 16 }}>
+          <Card className="p-6" style={{ 
+              alignItems: "center", 
+              gap: 24, 
+              paddingVertical: 32,
+              borderWidth: 1,
+              borderColor: "#989CBE",
+            }}>
             <View
               style={{
                 width: 80,
                 height: 80,
                 borderRadius: 20,
-                backgroundColor: C.primary,
                 alignItems: "center",
                 justifyContent: "center",
+                overflow: "hidden",
+                marginBottom: 8,
               }}
             >
+              <LinearGradient
+                colors={["#E83CAF", "#4B6AE8"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
               <Target size={36} color="#fff" />
             </View>
 
-            <View style={{ alignItems: "center", gap: 4 }}>
-              <Text style={{ color: C.text, fontSize: 22, fontWeight: "800" }}>
+            <View style={{ alignItems: "center", gap: 8 }}>
+              <Text style={{ color: C.text, fontSize: 24, fontWeight: "800" }}>
                 Daily Quiz Challenge
               </Text>
-              <Text style={{ color: C.muted, textAlign: "center" }}>
+              <Text style={{ color: C.muted, textAlign: "center", fontSize: 16 }}>
                 Test your CS knowledge across multiple subjects
               </Text>
             </View>
 
-            <View style={{ alignSelf: "stretch", gap: 8 }}>
+            <View style={{ alignSelf: "stretch", gap: 12, marginVertical: 16 }}>
               <Row label="Questions:" value={String(DAILY_QUESTIONS.length)} />
               <Row label="Time per question:" value="30 seconds" />
               <Row label="Max points:" value={`${totalPoints} XP`} />
             </View>
 
-            <PrimaryButton onPress={startQuiz}>
-              <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+            <PrimaryButton onPress={startQuiz} style={{ marginTop: 8 }}>
+              <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>
                 Start Quiz
               </Text>
-              <Zap size={18} color="#0B0B10" />
+              <Zap size={18} color="#fff" />
             </PrimaryButton>
           </Card>
         )}
