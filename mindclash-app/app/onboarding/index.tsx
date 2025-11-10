@@ -21,7 +21,7 @@ import { doc, setDoc, serverTimestamp } from "@react-native-firebase/firestore";
 type Step = { id: string; title: string; progress: number };
 
 const ONBOARDING_STEPS: Step[] = [
-  { id: "welcome", title: "Welcome to CodeQuest!", progress: 25 },
+  { id: "welcome", title: "Welcome to MindClash!", progress: 25 },
   { id: "profile", title: "Create Your Profile", progress: 50 },
   { id: "goals", title: "Set Your Goals", progress: 75 },
   { id: "ready", title: "Ready to Start!", progress: 100 },
@@ -163,7 +163,7 @@ export default function OnboardingFlow() {
               >
                 <Ionicons name="sparkles" size={44} color="white" />
               </LinearGradient>
-              <Text style={styles.h2}>Welcome to CodeQuest!</Text>
+              <Text style={styles.h2}>Welcome to MindClash!</Text>
               <Text style={styles.muted}>
                 Let's set up your learning adventure. This will only take a
                 minute!
