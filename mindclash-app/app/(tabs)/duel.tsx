@@ -11,6 +11,7 @@ import {
   Image,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   Swords,
   ArrowLeft,
@@ -158,12 +159,12 @@ const PrimaryButton = ({
   onPress,
   children,
   disabled,
-  tint = C.primary,
+  style,
 }: {
   onPress?: () => void;
   children: React.ReactNode;
   disabled?: boolean;
-  tint?: string;
+  style?: any;
 }) => (
   <Pressable
     onPress={onPress}
@@ -174,14 +175,23 @@ const PrimaryButton = ({
         borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: disabled ? "rgba(109,141,255,0.4)" : tint,
         opacity: pressed ? 0.9 : 1,
         flexDirection: "row",
         gap: 8,
+        overflow: "hidden",
       },
+      style,
     ]}
   >
-    {children}
+    <LinearGradient
+      colors={["#E83CAF", "#4B6AE8"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={StyleSheet.absoluteFill}
+    />
+    <View style={{ flexDirection: "row", gap: 8, opacity: disabled ? 0.4 : 1 }}>
+      {children}
+    </View>
   </Pressable>
 );
 
@@ -274,7 +284,7 @@ const ProgressBar = ({
       style={{
         height: "100%",
         width: `${Math.max(0, Math.min(100, value))}%`,
-        backgroundColor: C.primary,
+        backgroundColor: "#E422DD",
       }}
     />
   </View>
@@ -636,7 +646,7 @@ export default function DuelScreen() {
                     </OutlineButton>
 
                     <PrimaryButton onPress={() => handleAcceptInvite(inv)}>
-                      <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+                      <Text style={{ color: "white", fontWeight: "800" }}>
                         Accept
                       </Text>
                     </PrimaryButton>
@@ -686,11 +696,17 @@ export default function DuelScreen() {
                   width: 80,
                   height: 80,
                   borderRadius: 20,
-                  backgroundColor: C.primary,
                   alignItems: "center",
                   justifyContent: "center",
+                  overflow: "hidden"
                 }}
               >
+                <LinearGradient
+                  colors={["#E83CAF", "#4B6AE8"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={StyleSheet.absoluteFill}
+                />
                 <Swords size={36} color="#fff" />
               </View>
               <View style={{ alignItems: "center" }}>
@@ -735,12 +751,12 @@ export default function DuelScreen() {
                       borderRadius: 999,
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: "rgba(109,141,255,0.15)",
+                      backgroundColor: "rgba(228, 34, 221, 0.15)",
                     }}
                   >
                     <Text
                       style={{
-                        color: C.primary,
+                        color: "#E422DD",
                         fontWeight: "800",
                         fontSize: 12,
                       }}
@@ -820,6 +836,7 @@ export default function DuelScreen() {
                       </View>
 
                       <PrimaryButton
+                        style={{ minWidth: 100 }}
                         disabled={invitingUid === u.uid}
                         onPress={async () => {
                           if (!uid) return;
@@ -849,7 +866,7 @@ export default function DuelScreen() {
                           }
                         }}
                       >
-                        <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+                        <Text style={{ color: "white", fontWeight: "800" }}>
                           {invitingUid === u.uid ? "Inviting..." : "Invite"}
                         </Text>
                       </PrimaryButton>
@@ -862,10 +879,10 @@ export default function DuelScreen() {
             <View style={{ height: 16 }} />
 
             <PrimaryButton onPress={onQuickMatch} disabled={finding}>
-              <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+              <Text style={{ color: "white", fontWeight: "800" }}>
                 {finding ? "Matching..." : "Quick Match"}
               </Text>
-              <Zap size={18} color="#0B0B10" />
+              <Zap size={18} color="white" />
             </PrimaryButton>
           </>
         )}
@@ -904,7 +921,7 @@ export default function DuelScreen() {
                 </Text>
               </OutlineButton>
               <PrimaryButton>
-                <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+                <Text style={{ color: "white", fontWeight: "800" }}>
                   Practice vs Bot
                 </Text>
               </PrimaryButton>
@@ -948,8 +965,8 @@ export default function DuelScreen() {
                 <Card
                   style={{
                     flex: 1,
-                    backgroundColor: "rgba(109,141,255,0.08)",
-                    borderColor: "rgba(109,141,255,0.25)",
+                    backgroundColor: "rgba(228, 34, 221, 0.08)",
+                    borderColor: "rgba(228, 34, 221, 0.25)",
                   }}
                 >
                   <View
@@ -964,7 +981,7 @@ export default function DuelScreen() {
                         width: 32,
                         height: 32,
                         borderRadius: 8,
-                        backgroundColor: "rgba(109,141,255,0.25)",
+                        backgroundColor: "rgba(228, 34, 221, 0.25)",
                         alignItems: "center",
                         justifyContent: "center",
                       }}
@@ -1056,10 +1073,10 @@ export default function DuelScreen() {
                       {
                         borderWidth: 1,
                         borderColor: active
-                          ? C.primary
+                          ? "#E422DD"
                           : "rgba(255,255,255,0.12)",
                         backgroundColor: active
-                          ? "rgba(109,141,255,0.12)"
+                          ? "rgba(228, 34, 221, 0.12)"
                           : pressed
                           ? "rgba(255,255,255,0.04)"
                           : "transparent",
@@ -1275,7 +1292,7 @@ export default function DuelScreen() {
                   <Row
                     label="XP Earned:"
                     value={`+${xpEarned} XP`}
-                    valueColor={C.primary}
+                    valueColor="#E422DD"
                   />
                 </View>
 
@@ -1286,7 +1303,7 @@ export default function DuelScreen() {
                       setMatchId(null);
                     }}
                   >
-                    <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+                    <Text style={{ color: "white", fontWeight: "800" }}>
                       Play Again
                     </Text>
                   </PrimaryButton>

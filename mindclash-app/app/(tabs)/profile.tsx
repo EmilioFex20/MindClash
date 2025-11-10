@@ -12,6 +12,7 @@ import {
   ImageSourcePropType,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   ArrowLeft,
   Trophy,
@@ -54,10 +55,10 @@ const C = {
   border: "rgba(255,255,255,0.08)",
   text: "#F6F7FB",
   textMuted: "rgba(246,247,251,0.65)",
-  primary: "#6D8DFF",
-  secondary: "#8E88FF",
+  primary: "#E422DD",
+  secondary: "#E422DD",
   success: "#37D67A",
-  xp: "#FFB020",
+  xp: "#E422DD",
   streak: "#FF5C5C",
   destructive: "#FF4D4F",
 };
@@ -350,8 +351,8 @@ const TabsHeader: React.FC<{
           onPress={() => onChange(it.key)}
           style={{
             flex: 1,
-            backgroundColor: active ? "rgba(109,141,255,0.15)" : "transparent",
-            borderColor: active ? C.primary : C.border,
+            backgroundColor: active ? "rgba(228, 34, 221, 0.15)" : "transparent",
+            borderColor: active ? "#E422DD" : C.border,
             borderWidth: 1,
             borderRadius: 12,
             paddingVertical: 10,
@@ -361,7 +362,7 @@ const TabsHeader: React.FC<{
           <Text
             style={{
               color: active ? C.text : C.textMuted,
-              fontWeight: active ? "700" : "500",
+              fontWeight: "800",
             }}
           >
             {it.label}
@@ -519,15 +520,21 @@ export default function ProfileSystem() {
               style={{
                 width: 80,
                 height: 80,
-                borderRadius: 20,
-                backgroundColor: C.primary,
+                borderRadius: 24,
                 alignItems: "center",
                 justifyContent: "center",
+                overflow: "hidden"
               }}
             >
+              <LinearGradient
+                colors={["#E83CAF", "#4B6AE8"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
               <Image
                 source={avatarEmoji}
-                style={{ width: 42, height: 42 }}
+                style={{ width: 64, height: 64 }}
                 resizeMode="contain"
               />
             </View>

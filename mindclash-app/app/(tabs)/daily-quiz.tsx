@@ -10,6 +10,7 @@ import {
   Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigationTab } from "@/hooks/useNavigationTab";
 import {
   ArrowLeft,
@@ -108,7 +109,7 @@ const PrimaryButton = ({
   onPress,
   children,
   disabled,
-  tint = C.primary,
+  style,
 }: any) => (
   <Pressable
     onPress={onPress}
@@ -119,14 +120,22 @@ const PrimaryButton = ({
         borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: disabled ? "rgba(109,141,255,0.4)" : tint,
         opacity: pressed ? 0.9 : 1,
-        flexDirection: "row",
-        gap: 8,
+        overflow: "hidden",
+        alignSelf: "stretch",
       },
+      style,
     ]}
   >
-    {children}
+    <LinearGradient
+      colors={["#E83CAF", "#4B6AE8"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={StyleSheet.absoluteFill}
+    />
+    <View style={{ flexDirection: "row", gap: 8, opacity: disabled ? 0.4 : 1 }}>
+      {children}
+    </View>
   </Pressable>
 );
 
@@ -207,7 +216,7 @@ const ProgressBar = ({
       style={{
         height: "100%",
         width: `${Math.max(0, Math.min(100, value))}%`,
-        backgroundColor: C.primary,
+        backgroundColor: "#E422DD",
       }}
     />
   </View>
@@ -359,47 +368,60 @@ export default function DailyQuizScreen() {
 
         {/* START */}
         {state === "start" && (
-          <Card className="p-6" style={{ alignItems: "center", gap: 16 }}>
+          <Card className="p-6" style={{ 
+              alignItems: "center", 
+              gap: 24, 
+              paddingVertical: 32,
+              borderWidth: 1,
+              borderColor: "#989CBE",
+            }}>
             <View
               style={{
                 width: 80,
                 height: 80,
                 borderRadius: 20,
-                backgroundColor: C.primary,
                 alignItems: "center",
                 justifyContent: "center",
+                overflow: "hidden",
+                marginBottom: 8,
               }}
             >
+              <LinearGradient
+                colors={["#E83CAF", "#4B6AE8"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
               <Target size={36} color="#fff" />
             </View>
 
-            <View style={{ alignItems: "center", gap: 4 }}>
-              <Text style={{ color: C.text, fontSize: 22, fontWeight: "800" }}>
+            <View style={{ alignItems: "center", gap: 8 }}>
+              <Text style={{ color: C.text, fontSize: 24, fontWeight: "800" }}>
                 Daily Quiz Challenge
               </Text>
-              <Text style={{ color: C.muted, textAlign: "center" }}>
+              <Text style={{ color: C.muted, textAlign: "center", fontSize: 16 }}>
                 Test your CS knowledge across multiple subjects
               </Text>
             </View>
 
-            <View style={{ alignSelf: "stretch", gap: 8 }}>
+            <View style={{ alignSelf: "stretch", gap: 12, marginVertical: 16 }}>
               <Row label="Questions:" value={String(DAILY_QUESTIONS.length)} />
               <Row label="Time per question:" value="30 seconds" />
               <Row label="Max points:" value={`${totalPoints} XP`} />
             </View>
 
-            <PrimaryButton onPress={startQuiz}>
-              <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+            <PrimaryButton onPress={startQuiz} style={{ marginTop: 8 }}>
+              <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>
                 Start Quiz
               </Text>
-              <Zap size={18} color="#0B0B10" />
+              <Zap size={18} color="#fff" />
             </PrimaryButton>
           </Card>
         )}
 
         {/* PLAYING */}
         {state === "playing" && (
-          <>
+          <View>
             <View style={{ gap: 12, marginBottom: 12 }}>
               <View
                 style={{
@@ -433,15 +455,7 @@ export default function DailyQuizScreen() {
               </View>
             </Card>
 
-            <View style={{ height: 12 }} />
-            <Card style={{ backgroundColor: C.card2 }}>
-              <Text style={{ color: C.muted, marginBottom: 8 }}>
-                Time remaining
-              </Text>
-              <ProgressBar value={(remainingMs / PER_QUESTION_MS) * 100} />
-            </Card>
-
-            <View style={{ height: 12 }} />
+            <View style={{ height: 20 }} />
             <View style={{ gap: 10 }}>
               {q.options.map((opt, i) => {
                 const isActive = selected === i;
@@ -507,7 +521,7 @@ export default function DailyQuizScreen() {
                 );
               })}
             </View>
-          </>
+          </View>
         )}
 
         {/* RESULTS */}
@@ -547,10 +561,10 @@ export default function DailyQuizScreen() {
             </View>
 
             <PrimaryButton onPress={startQuiz}>
-              <Text style={{ color: "#0B0B10", fontWeight: "800" }}>
+              <Text style={{ color: "white", fontWeight: "800" }}>
                 Try Again
               </Text>
-              <Zap size={18} color="#0B0B10" />
+              <Zap size={18} color="white" />
             </PrimaryButton>
             <OutlineButton onPress={() => router.back()}>
               <Text style={{ color: C.text, fontWeight: "800" }}>Back</Text>
@@ -563,7 +577,9 @@ export default function DailyQuizScreen() {
   );
 }
 
-function Row({
+
+
+const Row = ({
   label,
   value,
   valueColor = C.text,
@@ -571,11 +587,9 @@ function Row({
   label: string;
   value: string;
   valueColor?: string;
-}) {
-  return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-      <Text style={{ color: C.muted }}>{label}</Text>
-      <Text style={{ color: valueColor, fontWeight: "800" }}>{value}</Text>
-    </View>
-  );
-}
+}) => (
+  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+    <Text style={{ color: C.muted }}>{label}</Text>
+    <Text style={{ color: valueColor, fontWeight: "800" }}>{value}</Text>
+  </View>
+);
