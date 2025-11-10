@@ -7,6 +7,7 @@ import {
   FlatList,
   StatusBar,
   Image,
+  ScrollView,
 } from "react-native";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,14 +33,14 @@ export default function HomeScreen() {
       id: 1,
       title: "Daily Streaks",
       desc: "Keep learning every day",
-      color: "#410755",
+      color: "#E83CAF",
       icon: <Ionicons name="flash-outline" size={28} color="#BD1D90" />,
     },
     {
       id: 2,
       title: "1v1 Duels",
       desc: "Challenge friends",
-      color: "#29145d",
+      color: "#4B6AE8",
       icon: <Ionicons name="people-outline" size={28} color="#5D7EFF" />,
     },
     {
@@ -53,7 +54,7 @@ export default function HomeScreen() {
       id: 4,
       title: "Leaderboards",
       desc: "Compete globally",
-      color: "#594d3e",
+      color: "#E6D840",
       icon: <FontAwesome5 name="trophy" size={24} color="#FFF151" />,
     },
   ];
@@ -67,83 +68,99 @@ export default function HomeScreen() {
   ];
 
   return (
-    <View>
+    <View style={styles.container}>
       <StatusBar
         barStyle="light-content"
         translucent
         backgroundColor="transparent"
       />
-      {/* Logo y título */}
-      <View style={styles.header}>
-        <View style={styles.logoContainer}>
-          <Image
-            source={require("@/assets/images/MCLogo.png")} // Adjust the path to your image
-            style={styles.image}
-          />
-        </View>
-        <Text style={styles.title}>MindClash</Text>
-        <Text style={styles.subtitle}>
-          Master Computer Science through fun, gamified learning
-        </Text>
-      </View>
-
-      {/* Tarjetas */}
-      <View style={styles.cardsContainer}>
-        <FlatList
-          data={features}
-          numColumns={2}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => (
-            <View style={[styles.card, { borderColor: item.color + "33" }]}>
-              <View
-                style={[
-                  styles.iconContainer,
-                  { backgroundColor: item.color + "22" },
-                ]}
-              >
-                {item.icon}
-              </View>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardDesc}>{item.desc}</Text>
-            </View>
-          )}
-          columnWrapperStyle={{ justifyContent: "space-between" }}
-        />
-      </View>
-
-      {/* Botón principal */}
-      <TouchableOpacity
-        onPress={handleGetStarted}
-        activeOpacity={0.8}
-        style={[styles.startButton, isAnimating && { opacity: 0.8 }]}
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
       >
-        <LinearGradient
-          colors={["#6366f1", "#ec4899"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.startButtonGradient}
-        >
-          <Text style={styles.startButtonText}>Start Your Journey</Text>
-        </LinearGradient>
-      </TouchableOpacity>
-
-      <Text style={styles.footerText}>
-        Join thousands of students mastering CS concepts
-      </Text>
-
-      {/* Chips de materias */}
-      <View style={styles.subjectsContainer}>
-        {subjects.map((subject) => (
-          <View key={subject} style={styles.subjectChip}>
-            <Text style={styles.subjectText}>{subject}</Text>
+        <View>
+          {/* Logo y título */}
+          <View style={styles.header}>
+            <View style={styles.logoContainer}>
+              <Image
+                source={require("@/assets/images/MClogo.png")} // Logo import
+                style={styles.image}
+              />
+            </View>
+            <Text style={styles.title}>MindClash</Text>
+            <Text style={styles.subtitle}>
+              Master Computer Science through fun, gamified learning
+            </Text>
           </View>
-        ))}
-      </View>
+
+          {/* Tarjetas */}
+          <View style={styles.cardsContainer}>
+            <FlatList
+              scrollEnabled={false}
+              data={features}
+              numColumns={2}
+              keyExtractor={(item) => item.id.toString()}
+              renderItem={({ item }) => (
+                <View style={[styles.card, { borderColor: item.color + "33" }]}>
+                  <View
+                    style={[
+                      styles.iconContainer,
+                      { backgroundColor: item.color + "22" },
+                    ]}
+                  >
+                    {item.icon}
+                  </View>
+                  <Text style={styles.cardTitle}>{item.title}</Text>
+                  <Text style={styles.cardDesc}>{item.desc}</Text>
+                </View>
+              )}
+              columnWrapperStyle={{ justifyContent: "space-between" }}
+            />
+          </View>
+
+          {/* Botón principal */}
+          <TouchableOpacity
+            onPress={handleGetStarted}
+            activeOpacity={0.8}
+            style={[styles.startButton, isAnimating && { opacity: 0.8 }]}
+          >
+            <LinearGradient
+              colors={["#6366f1", "#ec4899"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.startButtonGradient}
+            >
+              <Text style={styles.startButtonText}>Start Your Journey</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <Text style={styles.footerText}>
+            Join thousands of students mastering CS concepts
+          </Text>
+
+          {/* Chips de materias */}
+          <View style={styles.subjectsContainer}>
+            {subjects.map((subject) => (
+              <View key={subject} style={styles.subjectChip}>
+                <Text style={styles.subjectText}>{subject}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 80, // Aumentado el padding inferior
+  },
   image: {
     width: 200,
     height: 200,
@@ -151,7 +168,7 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#0B0B10",
   },
   gradient: {
     flex: 1,
@@ -247,6 +264,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "center",
     marginTop: 16,
+    marginBottom: 20,
+    paddingHorizontal: 10,
   },
   subjectChip: {
     backgroundColor: Colors.foreground,
