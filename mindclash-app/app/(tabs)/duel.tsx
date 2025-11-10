@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Share,
   Alert,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -23,6 +24,7 @@ import {
   CheckCircle,
   XCircle,
 } from "lucide-react-native";
+import { Navbar } from "@/components/navbar";
 import { useAuth } from "@/providers/AuthProvider";
 import {
   findOrCreateOpenMatch,
@@ -35,6 +37,7 @@ import {
   createWaitingMatchForInvite, // <— add this
 } from "@/lib/duel";
 import { useMatch } from "@/hooks/useMatch";
+import { useNavigationTab } from "@/hooks/useNavigationTab";
 import firestore from "@react-native-firebase/firestore";
 import { useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
@@ -282,6 +285,7 @@ type DuelState = "lobby" | "matchmaking" | "versus" | "playing" | "results";
 
 export default function DuelScreen() {
   const router = useRouter();
+  const { selectedTab, setSelectedTab } = useNavigationTab();
 
   const [matchId, setMatchId] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
@@ -655,7 +659,7 @@ export default function DuelScreen() {
                 alignItems: "center",
               }}
             >
-              <GhostIconButton onPress={() => router.back()}>
+              <GhostIconButton onPress={() => router.replace("/(tabs)/dashboard")}>
                 <ArrowLeft size={18} color={C.text} />
               </GhostIconButton>
               <View
@@ -799,9 +803,11 @@ export default function DuelScreen() {
                             justifyContent: "center",
                           }}
                         >
-                          <Text style={{ fontSize: 18 }}>
-                            {u.avatar ?? "👤"}
-                          </Text>
+                          <Image
+                            source={u.avatar ?? require("@/assets/emojis/robot.png")}
+                            style={{ width: 32, height: 32 }}
+                            resizeMode="contain"
+                          />
                         </View>
                         <View>
                           <Text style={{ color: C.text, fontWeight: "800" }}>
@@ -1296,6 +1302,7 @@ export default function DuelScreen() {
             );
           })()}
       </ScrollView>
+      <Navbar selectedTab={selectedTab} onSelectTab={setSelectedTab} />
     </View>
   );
 

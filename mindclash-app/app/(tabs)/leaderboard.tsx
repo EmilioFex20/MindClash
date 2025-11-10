@@ -1,6 +1,21 @@
-import React, { useMemo, useState } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import React, { useMemo, useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  ActivityIndicator,
+  Image,
+} from "react-native";
 import { useRouter } from "expo-router";
+import { useNavigationTab } from "@/hooks/useNavigationTab";
+import {
+  GlobalLeaderboardEntry,
+  FriendsLeaderboardEntry,
+  WeeklyLeaderEntry,
+  SubjectLeaders,
+} from "@/types/leaderboard";
 import {
   Crown,
   Medal,
@@ -12,7 +27,7 @@ import {
   Flame,
   Target,
 } from "lucide-react-native";
-import { BottomNavbar } from "@/components/bottom-navbar";
+import { Navbar } from "@/components/navbar";
 
 /* ---------- Theme ---------- */
 const C = {
@@ -29,11 +44,11 @@ const C = {
 };
 
 /* ---------- Mock Data (same structure) ---------- */
-const GLOBAL_LEADERBOARD = [
+const GLOBAL_LEADERBOARD: GlobalLeaderboardEntry[] = [
   {
     rank: 1,
     username: "AlgoMaster",
-    avatar: "🤖",
+    avatar: require("@/assets/emojis/robot.png"),
     level: 12,
     xp: 8750,
     streak: 45,
@@ -44,7 +59,7 @@ const GLOBAL_LEADERBOARD = [
   {
     rank: 2,
     username: "CodeWizard",
-    avatar: "🧙‍♂️",
+    avatar: require("@/assets/emojis/wizard.png"),
     level: 11,
     xp: 8200,
     streak: 32,
@@ -55,7 +70,7 @@ const GLOBAL_LEADERBOARD = [
   {
     rank: 3,
     username: "DataNinja",
-    avatar: "🥷",
+    avatar: require("@/assets/emojis/ninja.png"),
     level: 10,
     xp: 7890,
     streak: 28,
@@ -66,7 +81,7 @@ const GLOBAL_LEADERBOARD = [
   {
     rank: 4,
     username: "ByteHunter",
-    avatar: "🦸‍♀️",
+    avatar: require("@/assets/emojis/superhero.png"),
     level: 10,
     xp: 7650,
     streak: 21,
@@ -77,7 +92,7 @@ const GLOBAL_LEADERBOARD = [
   {
     rank: 5,
     username: "StackOverflow",
-    avatar: "📚",
+    avatar: require("@/assets/emojis/scientist.png"),
     level: 9,
     xp: 7200,
     streak: 19,
@@ -88,7 +103,7 @@ const GLOBAL_LEADERBOARD = [
   {
     rank: 42,
     username: "CodeNinja",
-    avatar: "🥷",
+    avatar: require("@/assets/emojis/ninja.png"),
     level: 5,
     xp: 3420,
     streak: 7,
@@ -98,11 +113,11 @@ const GLOBAL_LEADERBOARD = [
   },
 ];
 
-const FRIENDS_LEADERBOARD = [
+const FRIENDS_LEADERBOARD: FriendsLeaderboardEntry[] = [
   {
     rank: 1,
     username: "CodeNinja",
-    avatar: "🥷",
+    avatar: require("@/assets/emojis/ninja.png"),
     level: 5,
     xp: 3420,
     streak: 7,
@@ -112,7 +127,7 @@ const FRIENDS_LEADERBOARD = [
   {
     rank: 2,
     username: "DevFriend1",
-    avatar: "👨‍💻",
+    avatar: require("@/assets/emojis/wizard.png"),
     level: 4,
     xp: 2890,
     streak: 5,
@@ -122,7 +137,7 @@ const FRIENDS_LEADERBOARD = [
   {
     rank: 3,
     username: "StudyBuddy",
-    avatar: "📖",
+    avatar: require("@/assets/emojis/scientist.png"),
     level: 4,
     xp: 2650,
     streak: 12,
@@ -132,7 +147,7 @@ const FRIENDS_LEADERBOARD = [
   {
     rank: 4,
     username: "JSExplorer",
-    avatar: "🚀",
+    avatar: require("@/assets/emojis/robot.png"),
     level: 3,
     xp: 2100,
     streak: 3,
@@ -141,18 +156,18 @@ const FRIENDS_LEADERBOARD = [
   },
 ];
 
-const WEEKLY_LEADERS = [
+const WEEKLY_LEADERS: WeeklyLeaderEntry[] = [
   {
     rank: 1,
-    username: "WeeklyChamp",
-    avatar: "⚡",
-    weeklyXP: 850,
+    username: "AlgoBrain",
+    avatar: require("@/assets/emojis/robot.png"),
+    weeklyXP: 950,
     change: "+5",
   },
   {
     rank: 2,
     username: "CodeNinja",
-    avatar: "🥷",
+    avatar: require("@/assets/emojis/ninja.png"),
     weeklyXP: 720,
     change: "+12",
     isCurrentUser: true,
@@ -160,31 +175,31 @@ const WEEKLY_LEADERS = [
   {
     rank: 3,
     username: "QuizMaster",
-    avatar: "🎯",
+    avatar: require("@/assets/emojis/scientist.png"),
     weeklyXP: 680,
     change: "-1",
   },
 ];
 
-const SUBJECT_LEADERS = {
+const SUBJECT_LEADERS: SubjectLeaders = {
   programming: [
-    { rank: 1, username: "CodeGuru", avatar: "💻", score: 95 },
+    { rank: 1, username: "CodeGuru", avatar: require("@/assets/emojis/wizard.png"), score: 95 },
     {
       rank: 2,
       username: "CodeNinja",
-      avatar: "🥷",
+      avatar: require("@/assets/emojis/ninja.png"),
       score: 87,
       isCurrentUser: true,
     },
-    { rank: 3, username: "DevMaster", avatar: "🚀", score: 82 },
+    { rank: 3, username: "DevMaster", avatar: require("@/assets/emojis/superhero.png"), score: 82 },
   ],
   algorithms: [
-    { rank: 1, username: "AlgoKing", avatar: "👑", score: 98 },
-    { rank: 2, username: "SortMaster", avatar: "📊", score: 91 },
+    { rank: 1, username: "AlgoKing", avatar: require("@/assets/emojis/wizard.png"), score: 98 },
+    { rank: 2, username: "SortMaster", avatar: require("@/assets/emojis/scientist.png"), score: 91 },
     {
       rank: 3,
       username: "CodeNinja",
-      avatar: "🥷",
+      avatar: require("@/assets/emojis/ninja.png"),
       score: 76,
       isCurrentUser: true,
     },
@@ -262,12 +277,22 @@ function changeColor(change: string) {
 /* ---------- Screen ---------- */
 export default function LeaderboardScreen() {
   const router = useRouter();
-  const [selectedTab, setSelectedTab] = useState<
+  const { selectedTab: navTab, setSelectedTab: setNavTab } = useNavigationTab();
+  const [selectedSection, setSelectedSection] = useState<
     "global" | "friends" | "weekly" | "subjects"
   >("global");
   const [selectedSubject, setSelectedSubject] = useState<
     "programming" | "algorithms"
   >("programming");
+
+  const handleSectionChange = (section: string) => {
+    setSelectedSection(section as "global" | "friends" | "weekly" | "subjects");
+  };
+
+  useEffect(() => {
+    // Ensure the initial section is set to global when component mounts
+    setSelectedSection("global");
+  }, []);
 
   const currentUser = useMemo(
     () => GLOBAL_LEADERBOARD.find((u) => u.isCurrentUser),
@@ -279,7 +304,10 @@ export default function LeaderboardScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
         {/* Header */}
         <View style={styles.headerRow}>
-          <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+          <Pressable 
+            onPress={() => router.replace("/(tabs)/dashboard")} 
+            style={styles.iconBtn}
+          >
             <ArrowLeft size={18} color={C.text} />
           </Pressable>
           <Text style={styles.title}>Leaderboard</Text>
@@ -299,7 +327,7 @@ export default function LeaderboardScreen() {
               <View
                 style={[styles.avatarBox, rankBadgeStyle(currentUser.rank)]}
               >
-                <Text style={{ fontSize: 20 }}>{currentUser.avatar}</Text>
+                <Image source={currentUser.avatar} style={{ width: 40, height: 40 }} resizeMode="contain" />
               </View>
               <View style={{ flex: 1 }}>
                 <View style={styles.row}>
@@ -318,8 +346,8 @@ export default function LeaderboardScreen() {
 
         {/* Segmented tabs */}
         <Segmented
-          value={selectedTab}
-          onChange={(v) => setSelectedTab(v as any)}
+          value={selectedSection}
+          onChange={(v) => setSelectedSection(v as any)}
           items={[
             { key: "global", label: "Global" },
             { key: "friends", label: "Friends" },
@@ -331,7 +359,7 @@ export default function LeaderboardScreen() {
         <View style={{ height: 14 }} />
 
         {/* Global */}
-        {selectedTab === "global" && (
+        {selectedSection === "global" && (
           <>
             <View style={styles.sectionTitleRow}>
               <Globe size={18} color={C.primary} />
@@ -351,7 +379,7 @@ export default function LeaderboardScreen() {
                 >
                   <View style={styles.row}>
                     <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
-                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                      <Image source={user.avatar} style={{ width: 40, height: 40 }} resizeMode="contain" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <View style={[styles.row, { marginBottom: 2 }]}>
@@ -389,7 +417,7 @@ export default function LeaderboardScreen() {
         )}
 
         {/* Friends */}
-        {selectedTab === "friends" && (
+        {selectedSection === "friends" && (
           <>
             <View
               style={[
@@ -421,7 +449,7 @@ export default function LeaderboardScreen() {
                 >
                   <View style={styles.row}>
                     <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
-                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                      <Image source={user.avatar} style={{ width: 40, height: 40 }} resizeMode="contain" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <View style={[styles.row, { marginBottom: 2 }]}>
@@ -450,7 +478,7 @@ export default function LeaderboardScreen() {
         )}
 
         {/* Weekly */}
-        {selectedTab === "weekly" && (
+        {selectedSection === "weekly" && (
           <>
             <View style={styles.sectionTitleRow}>
               <TrendingUp size={18} color={C.secondary} />
@@ -493,7 +521,7 @@ export default function LeaderboardScreen() {
                 >
                   <View style={styles.row}>
                     <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
-                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                      <Image source={user.avatar} style={{ width: 40, height: 40 }} resizeMode="contain" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <View style={[styles.row, { marginBottom: 2 }]}>
@@ -523,7 +551,7 @@ export default function LeaderboardScreen() {
         )}
 
         {/* Subjects */}
-        {selectedTab === "subjects" && (
+        {selectedSection === "subjects" && (
           <>
             <View style={styles.sectionTitleRow}>
               <Target size={18} color={C.primary} />
@@ -578,7 +606,7 @@ export default function LeaderboardScreen() {
                 >
                   <View style={styles.row}>
                     <View style={[styles.avatarBox, rankBadgeStyle(user.rank)]}>
-                      <Text style={{ fontSize: 20 }}>{user.avatar}</Text>
+                      <Image source={user.avatar} style={{ width: 40, height: 40 }} resizeMode="contain" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <View style={[styles.row, { marginBottom: 2 }]}>
@@ -597,7 +625,7 @@ export default function LeaderboardScreen() {
           </>
         )}
       </ScrollView>
-      <BottomNavbar />
+      <Navbar selectedTab={navTab} onSelectTab={setNavTab} />
     </View>
   );
 }

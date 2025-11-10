@@ -5,21 +5,22 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
+  SafeAreaView,
+  Alert,
+  Image,
 } from "react-native";
 import { ProgressBar } from "react-native-paper";
 import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@react-navigation/native";
+import { router } from "expo-router";
+import { Navbar } from "@/components/navbar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AVATAR_OPTIONS } from "@/constants/user";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import { useUserProgress } from "@/hooks/useUserProgress";
+import { useUserProgress } from "@/hooks/useUserProgress"; // or remove if not needed
 import { avatarEmojiFromId } from "@/utils/avatar";
-import { BottomNavbar } from "@/components/bottom-navbar";
-import { computeLevel } from "@/utils/level-utils";
-import { XP_PER_LEVEL } from "@/utils/level-utils";
-import { useRouter } from "expo-router";
+import { useNavigationTab } from "@/hooks/useNavigationTab";
 
 interface Subject {
   id: string;
@@ -46,117 +47,171 @@ interface Achievement {
   earned: string;
 }
 
-const C = {
-  bg: "#0B0B10",
-  card: "#12131A",
-  card2: "#151623",
-  border: "rgba(255,255,255,0.08)",
-  text: "#F6F7FB",
-  textMuted: "rgba(246,247,251,0.65)",
-  primary: "#6D8DFF",
-  secondary: "#8E88FF",
-  success: "#37D67A",
-  xp: "#FFB020",
-  streak: "#FF5C5C",
-  destructive: "#FF4D4F",
-};
-
-const ProgressBar1: React.FC<{
-  value: number;
-  height?: number;
-  tint?: string;
-  track?: string;
-}> = ({
-  value,
-  height = 10,
-  tint = C.primary,
-  track = "rgba(255,255,255,0.08)",
-}) => (
-  <View
-    style={{
-      height,
-      backgroundColor: track,
-      borderRadius: height,
-      overflow: "hidden",
-    }}
-  >
-    <View
-      style={{
-        height: "100%",
-        width: `${Math.max(0, Math.min(100, value))}%`,
-        backgroundColor: tint,
-      }}
-    />
-  </View>
-);
-
 export default function Dashboard() {
-  const router = useRouter();
+  const theme = useTheme();
+  const { selectedTab, setSelectedTab } = useNavigationTab();
   const { profile, loading: profileLoading } = useUserProfile();
   const { progress, loading: progressLoading } = useUserProgress(); // or remove
-  const loading = profileLoading || progressLoading;
 
   const username = profile?.username ?? "Coder";
-  const xp = profile?.xp ?? 0;
-  const streak = profile?.streak ?? 0;
-  const totalPoints = profile?.totalPoints ?? 0;
-  const completedToday = profile?.quizzesCompleted ?? 0;
-  const avatarEmoji = avatarEmojiFromId(profile?.selectedAvatar);
-  const rank = progress?.rank ?? 999;
-  const totalXp = (progress?.totalXp ?? profile?.xp ?? 0) as number;
-  const { level, xpWithinLevel, xpToNext, progressPct } = computeLevel(totalXp);
+  const avatarEmoji = avatarEmojiFromId(profile?.selectedAvatar); // you used selectedAvatar in onboarding
 
+  const level = progress?.level ?? 1; // or profile?.level if you store it there
+  const rank = progress?.rank ?? 999; // fallback while loading
+
+  // User profile state (will come from authentication)
+  const [userProfile, setUserProfile] = useState({
+    username: "",
+    avatar: "👤", // default avatar
+  });
+
+  // Game progress state
+  const [userProgress, setUserProgress] = useState({
+    level: 1,
+    xp: 0,
+    xpToNext: 100,
+    streak: 0,
+    totalPoints: 0,
+    rank: 0,
+    completedToday: 0,
+    // Progress by subject (0 to 1)
+    programmingProgress: 0,
+    algorithmsProgress: 0,
+    databasesProgress: 0,
+    networkingProgress: 0,
+    aiProgress: 0,
+    securityProgress: 0,
+  });
+
+  // Function to calculate level based on XP
+  const calculateLevel = (xp: number) => {
+    // Each level requires 10% more XP than the previous one
+    let level = 1;
+    let xpForNextLevel = 100; // Initial XP for level 2
+    let remainingXp = xp;
+
+    while (remainingXp >= xpForNextLevel) {
+      level++;
+      remainingXp -= xpForNextLevel;
+      xpForNextLevel = Math.floor(xpForNextLevel * 1.1); // 10% more XP for next level
+    }
+
+    return {
+      level,
+      currentXp: remainingXp,
+      xpToNext: xpForNextLevel,
+    };
+  };
+
+  // Function to update XP and recalculate level
+  const updateProgress = (earnedXp: number) => {
+    const newTotalXp = userProgress.xp + earnedXp;
+    const newProgress = calculateLevel(newTotalXp);
+
+    setUserProgress((prev) => ({
+      ...prev,
+      level: newProgress.level,
+      xp: newProgress.currentXp,
+      xpToNext: newProgress.xpToNext,
+      totalPoints: prev.totalPoints + earnedXp,
+    }));
+  };
+
+  // Effect to load user data when component mounts
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        // Load stored user data (this will come from your backend/authentication)
+        const storedUsername = await AsyncStorage.getItem("username");
+        const storedAvatar = await AsyncStorage.getItem("selectedAvatar");
+
+        // Update user profile
+        setUserProfile({
+          username: storedUsername || "User",
+          avatar: storedAvatar || "👤",
+        });
+
+        // Load user progress (this will come from your backend)
+        const userProgressData = await AsyncStorage.getItem("userProgress");
+        if (userProgressData) {
+          const savedProgress = JSON.parse(userProgressData);
+          const levelInfo = calculateLevel(savedProgress.totalXp || 0);
+
+          setUserProgress((prev) => ({
+            ...prev,
+            ...savedProgress,
+            level: levelInfo.level,
+            xp: levelInfo.currentXp,
+            xpToNext: levelInfo.xpToNext,
+          }));
+        }
+
+        // Update profile with stored data if available
+        if (storedUsername && storedAvatar) {
+          const avatarSource =
+            AVATAR_OPTIONS.find((a) => a.id === storedAvatar)?.emojiSource || require("@/assets/emojis/robot.png");
+          setUserProfile({
+            username: storedUsername,
+            avatar: avatarEmoji,
+          });
+        }
+      } catch (error) {
+        // Handle error appropriately in production
+        Alert.alert(
+          "Error",
+          "No se pudieron cargar los datos del usuario. Por favor, intenta de nuevo."
+        );
+      }
+    };
+
+    loadUserData();
+  }, []);
+
+  // Update subject progress from user state
   const CS_SUBJECTS: Subject[] = [
     {
       id: "programming",
       name: "Programming",
       icon: "code-tags",
       color: "#3B82F6",
-      progress: progress?.programmingProgress ?? 0,
+      progress: userProgress.programmingProgress || 0,
     },
     {
       id: "algorithms",
       name: "Algorithms",
-      icon: "function-variant",
+      icon: "chart-timeline-variant",
       color: "#22C55E",
-      progress: progress?.algorithmsProgress ?? 0,
+      progress: userProgress.algorithmsProgress || 0,
     },
     {
       id: "databases",
       name: "Databases",
       icon: "database",
       color: "#A855F7",
-      progress: progress?.databasesProgress ?? 0,
+      progress: userProgress.databasesProgress || 0,
     },
     {
       id: "networking",
       name: "Networking",
-      icon: "wifi",
+      icon: "access-point-network",
       color: "#FB923C",
-      progress: progress?.networkingProgress ?? 0,
+      progress: userProgress.networkingProgress || 0,
     },
     {
       id: "ai",
       name: "AI/ML",
-      icon: "robot",
+      icon: "brain",
       color: "#EC4899",
-      progress: progress?.aiProgress ?? 0,
+      progress: userProgress.aiProgress || 0,
     },
     {
       id: "security",
       name: "Security",
       icon: "shield-lock",
       color: "#EF4444",
-      progress: progress?.securityProgress ?? 0,
+      progress: userProgress.securityProgress || 0,
     },
   ];
-  if (loading) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
 
   const DAILY_CHALLENGES: Challenge[] = [
     {
@@ -464,7 +519,11 @@ export default function Dashboard() {
                 end={{ x: 1, y: 1 }}
                 style={styles.avatar}
               >
-                <Text style={{ fontSize: 24 }}>{avatarEmoji}</Text>
+                <Image
+                  source={avatarEmoji}
+                  style={{ width: 42, height: 42 }}
+                  resizeMode="contain"
+                />
               </LinearGradient>
             </View>
             <View>
@@ -473,22 +532,6 @@ export default function Dashboard() {
                 Level {level} • Rank #{rank}
               </Text>
             </View>
-          </View>
-
-          <View style={styles.headerIcons}>
-            <Feather name="gift" size={16} color="#FFFFFF" />
-            <Feather
-              name="bell"
-              size={16}
-              color="#FFFFFF"
-              style={{ marginLeft: 28 }}
-            />
-            <Feather
-              name="settings"
-              size={16}
-              color="#FFFFFF"
-              style={{ marginLeft: 28 }}
-            />
           </View>
         </View>
 
@@ -502,7 +545,7 @@ export default function Dashboard() {
           />
           <View style={[styles.rowBetween, { marginBottom: 32 }]}>
             <Text style={[styles.progressTitle, { fontWeight: "bold" }]}>
-              Progress to Level {level + 1}
+              Progress to Level {userProgress.level + 1}
             </Text>
             <Text
               style={[
@@ -510,10 +553,24 @@ export default function Dashboard() {
                 { fontWeight: "bold", color: "#D023CB" },
               ]}
             >
-              {xpWithinLevel}/{xpToNext} XP
+              {userProgress.xp}/{userProgress.xpToNext} XP
             </Text>
           </View>
-          <ProgressBar1 value={progressPct} height={12} tint={C.xp} />
+          <View
+            style={[styles.levelProgressBar, { backgroundColor: "#2a2c42" }]}
+          >
+            <LinearGradient
+              colors={["#8270F1", "#13B5D4"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[
+                styles.levelProgressBarFill,
+                {
+                  width: `${(userProgress.xp / userProgress.xpToNext) * 100}%`,
+                },
+              ]}
+            />
+          </View>
           <View style={{ flex: 1, position: "relative", marginTop: 4 }}>
             <Text
               style={[
@@ -529,7 +586,7 @@ export default function Dashboard() {
                 { position: "absolute", right: 0, bottom: 0 },
               ]}
             >
-              {xpToNext - xpWithinLevel} XP to go
+              {userProgress.xpToNext - userProgress.xp} XP to go
             </Text>
           </View>
         </View>
@@ -555,7 +612,7 @@ export default function Dashboard() {
             >
               <MaterialCommunityIcons name="fire" size={24} color="#e2930e" />
             </View>
-            <Text style={styles.statValue}>{streak}</Text>
+            <Text style={styles.statValue}>{userProgress.streak}</Text>
             <Text style={styles.statLabel}>Streak</Text>
           </Pressable>
 
@@ -605,7 +662,7 @@ export default function Dashboard() {
             >
               <MaterialCommunityIcons name="trophy" size={24} color="#e423dd" />
             </View>
-            <Text style={styles.statValue}>{totalPoints}</Text>
+            <Text style={styles.statValue}>{userProgress.totalPoints}</Text>
             <Text style={styles.statLabel}>Points</Text>
           </Pressable>
 
@@ -632,7 +689,7 @@ export default function Dashboard() {
                 color="#0072ff"
               />
             </View>
-            <Text style={styles.statValue}>{completedToday}</Text>
+            <Text style={styles.statValue}>{userProgress.completedToday}</Text>
             <Text style={styles.statLabel}>Today</Text>
           </Pressable>
         </View>
@@ -641,17 +698,31 @@ export default function Dashboard() {
         <View style={styles.section}>
           <View style={styles.rowBetween}>
             <Text style={styles.sectionTitle}>Daily Challenges</Text>
-            <Text
-              style={{ color: "#D023CB", marginRight: 32, fontWeight: "900" }}
+            <Pressable
+              onPress={() => {
+                setSelectedTab("quiz");
+                router.push("/(tabs)/daily-quiz");
+              }}
             >
-              View All ›
-            </Text>
+              <Text
+                style={{ color: "#D023CB", marginRight: 32, fontWeight: "900" }}
+              >
+                View All ›
+              </Text>
+            </Pressable>
           </View>
           {DAILY_CHALLENGES.map((ch) => {
             const diffColor = getDifficultyColor(ch.difficulty);
             return (
-              <View
+              <Pressable
                 key={ch.id}
+                onPress={(e) => {
+                  // Solo navegar si el clic fue directamente en el Pressable
+                  if (e.target === e.currentTarget) {
+                    setSelectedTab("quiz");
+                    router.push(`/(tabs)/quizzes/${ch.id}`);
+                  }
+                }}
                 style={[styles.card, { opacity: ch.completed ? 0.7 : 1 }]}
               >
                 <View style={styles.row}>
@@ -705,12 +776,19 @@ export default function Dashboard() {
                     </Text>
                   </View>
                   {!ch.completed && (
-                    <Pressable style={styles.playBtn}>
+                    <Pressable 
+                      style={styles.playBtn}
+                      onPress={(e) => {
+                        e.stopPropagation(); // Evita que se active el Pressable padre
+                        setSelectedTab("quiz");
+                        router.push(`/(tabs)/quizzes/${ch.id}`);
+                      }}
+                    >
                       <Feather name="play" size={16} color="#fff" />
                     </Pressable>
                   )}
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -725,14 +803,9 @@ export default function Dashboard() {
               marginHorizontal: 12,
             }}
           >
-            {CS_SUBJECTS.map((sub) => (
-              <Pressable
+            {CS_SUBJECTS.map((sub, index) => (
+              <View
                 key={sub.id}
-                onPress={() => {
-                  router.push(
-                    `/quizzes?subject=${encodeURIComponent(sub.name)}`
-                  );
-                }}
                 style={[
                   styles.card,
                   {
@@ -766,13 +839,12 @@ export default function Dashboard() {
                   <View style={{ flex: 1, marginBottom: 20 }}>
                     <Text style={styles.subjectName}>{sub.name}</Text>
                     <Text style={[styles.subjectProgress, { marginTop: 4 }]}>
-                      {sub.progress}%
+                      {Math.round(sub.progress * 100)}%
                     </Text>
                   </View>
                 </View>
-
                 <ProgressBar
-                  progress={sub.progress / 100}
+                  progress={sub.progress}
                   color="#e423dd"
                   style={{
                     height: 10,
@@ -781,7 +853,7 @@ export default function Dashboard() {
                     backgroundColor: "#2a2c42",
                   }}
                 />
-              </Pressable>
+              </View>
             ))}
           </View>
         </View>
@@ -790,7 +862,13 @@ export default function Dashboard() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <View style={styles.quickActionsContainer}>
-            <Pressable style={styles.quickActionButton}>
+            <Pressable 
+              onPress={() => {
+                setSelectedTab("duel");
+                router.push("/(tabs)/duel");
+              }}
+              style={styles.quickActionButton}
+            >
               <View
                 style={[styles.quickActionIcon, { backgroundColor: "#281635" }]}
               >
@@ -804,7 +882,13 @@ export default function Dashboard() {
               <Text style={styles.quickActionSubtitle}>Challenge friends</Text>
             </Pressable>
 
-            <Pressable style={styles.quickActionButton}>
+            <Pressable 
+              onPress={() => {
+                setSelectedTab("leaderboard");
+                router.push("/(tabs)/leaderboard");
+              }}
+              style={styles.quickActionButton}
+            >
               <View
                 style={[styles.quickActionIcon, { backgroundColor: "#111d3b" }]}
               >
@@ -847,8 +931,9 @@ export default function Dashboard() {
           ))}
         </View>
       </ScrollView>
+
       {/* Bottom Navigation */}
-      <BottomNavbar />
+      <Navbar selectedTab={selectedTab} onSelectTab={setSelectedTab} />
     </View>
   );
 }

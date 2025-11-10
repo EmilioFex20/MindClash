@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
+  Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -174,9 +175,13 @@ export default function OnboardingFlow() {
           {currentStep === 1 && (
             <View style={{ gap: 20 }}>
               <View style={{ alignItems: "center", gap: 8 }}>
-                <View style={styles.badge}>
-                  <Ionicons name="person" size={28} color="#6366F1" />
-                </View>
+                <LinearGradient
+                  colors={["#d936e2", "#9f5df6", "#496fff"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.badge}>
+                  <Ionicons name="person" size={28} color="white" />
+                </LinearGradient>
                 <Text style={styles.h3}>Create Your Profile</Text>
                 <Text style={styles.mutedSmall}>
                   Choose a username and avatar
@@ -187,6 +192,7 @@ export default function OnboardingFlow() {
                 <Text style={styles.label}>Username</Text>
                 <TextInput
                   placeholder="Enter your username"
+                  placeholderTextColor="#6a6c88"
                   value={userData.username}
                   onChangeText={(t) =>
                     setUserData((s) => ({ ...s, username: t }))
@@ -213,9 +219,11 @@ export default function OnboardingFlow() {
                           pressed && { transform: [{ scale: 0.98 }] },
                         ]}
                       >
-                        <Text style={{ fontSize: 30, marginBottom: 4 }}>
-                          {a.emoji}
-                        </Text>
+                        <Image
+                          source={a.emojiSource}
+                          style={{ width: 42, height: 42, marginBottom: 8 }}
+                          resizeMode="contain"
+                        />
                         <Text style={styles.avatarName}>{a.name}</Text>
                       </Pressable>
                     );
@@ -284,10 +292,12 @@ export default function OnboardingFlow() {
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <Text style={{ fontSize: 32 }}>
-                  {AVATAR_OPTIONS.find((a) => a.id === userData.selectedAvatar)
-                    ?.emoji ?? "🎉"}
-                </Text>
+                <Image
+                  source={AVATAR_OPTIONS.find((a) => a.id === userData.selectedAvatar)
+                    ?.emojiSource ?? require("@/assets/emojis/celebration.png")}
+                  style={{ width: 72, height: 72 }}
+                  resizeMode="contain"
+                />
               </LinearGradient>
 
               <Text style={styles.h2}>
@@ -376,7 +386,7 @@ const styles = StyleSheet.create({
   stepTitle: { fontSize: 18, fontWeight: "700", color: Colors.titleText },
 
   card: {
-    backgroundColor: Colors.card,
+    backgroundColor: "#00001C",
     borderRadius: 16,
     padding: 16,
     shadowColor: "#000",

@@ -10,6 +10,7 @@ import {
   Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useNavigationTab } from "@/hooks/useNavigationTab";
 import {
   ArrowLeft,
   Target,
@@ -19,6 +20,7 @@ import {
   Star,
   Crown,
 } from "lucide-react-native";
+import { Navbar } from "@/components/navbar";
 // import firestore from "@react-native-firebase/firestore"; // (uncomment when wiring stubs)
 
 const C = {
@@ -216,6 +218,7 @@ type QuizState = "start" | "playing" | "results";
 
 export default function DailyQuizScreen() {
   const router = useRouter();
+  const { selectedTab, setSelectedTab } = useNavigationTab();
   const [state, setState] = useState<QuizState>("start");
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -334,7 +337,7 @@ export default function DailyQuizScreen() {
             marginBottom: 12,
           }}
         >
-          <GhostIconButton onPress={() => router.back()}>
+          <GhostIconButton onPress={() => router.replace("/(tabs)/dashboard")}>
             <ArrowLeft size={18} color={C.text} />
           </GhostIconButton>
           {state === "playing" && (
@@ -555,6 +558,7 @@ export default function DailyQuizScreen() {
           </Card>
         )}
       </ScrollView>
+      <Navbar selectedTab={selectedTab} onSelectTab={setSelectedTab} />
     </View>
   );
 }
