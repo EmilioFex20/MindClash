@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
   stepTitle: { fontSize: 18, fontWeight: "700", color: Colors.titleText },
 
   card: {
-    backgroundColor: Colors.card,
+    backgroundColor: "#00001C",
     borderRadius: 16,
     padding: 16,
     shadowColor: "#000",
