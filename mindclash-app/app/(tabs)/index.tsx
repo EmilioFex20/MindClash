@@ -84,7 +84,7 @@ export default function HomeScreen() {
           <View style={styles.header}>
             <View style={styles.logoContainer}>
               <Image
-                source={require("@/assets/images/MClogo.png")} // Logo import
+                source={require("@/assets/images/MCLogo.png")} // Logo import
                 style={styles.image}
               />
             </View>

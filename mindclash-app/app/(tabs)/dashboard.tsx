@@ -21,6 +21,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { useUserProgress } from "@/hooks/useUserProgress"; // or remove if not needed
 import { avatarEmojiFromId } from "@/utils/avatar";
 import { useNavigationTab } from "@/hooks/useNavigationTab";
+import { computeLevel } from "@/utils/level-utils";
 
 interface Subject {
   id: string;
@@ -56,8 +57,9 @@ export default function Dashboard() {
   const username = profile?.username ?? "Coder";
   const avatarEmoji = avatarEmojiFromId(profile?.selectedAvatar); // you used selectedAvatar in onboarding
 
-  const level = progress?.level ?? 1; // or profile?.level if you store it there
-  const rank = progress?.rank ?? 999; // fallback while loading
+  const totalXp = (progress?.totalXp ?? profile?.xp ?? 0) as number;
+
+  const { level, xpWithinLevel, xpToNext, progressPct } = computeLevel(totalXp);
 
   // User profile state (will come from authentication)
   const [userProfile, setUserProfile] = useState({
@@ -149,7 +151,8 @@ export default function Dashboard() {
         // Update profile with stored data if available
         if (storedUsername && storedAvatar) {
           const avatarSource =
-            AVATAR_OPTIONS.find((a) => a.id === storedAvatar)?.emojiSource || require("@/assets/emojis/robot.png");
+            AVATAR_OPTIONS.find((a) => a.id === storedAvatar)?.emojiSource ||
+            require("@/assets/emojis/robot.png");
           setUserProfile({
             username: storedUsername,
             avatar: avatarEmoji,
@@ -528,9 +531,7 @@ export default function Dashboard() {
             </View>
             <View>
               <Text style={styles.greeting}>Hi, {username}!</Text>
-              <Text style={styles.subText}>
-                Level {level} • Rank #{rank}
-              </Text>
+              <Text style={styles.subText}>Level {level}</Text>
             </View>
           </View>
         </View>
@@ -545,7 +546,7 @@ export default function Dashboard() {
           />
           <View style={[styles.rowBetween, { marginBottom: 32 }]}>
             <Text style={[styles.progressTitle, { fontWeight: "bold" }]}>
-              Progress to Level {userProgress.level + 1}
+              Progress to Level {level + 1}
             </Text>
             <Text
               style={[
@@ -553,7 +554,7 @@ export default function Dashboard() {
                 { fontWeight: "bold", color: "#D023CB" },
               ]}
             >
-              {userProgress.xp}/{userProgress.xpToNext} XP
+              {xpWithinLevel}/{xpToNext} XP
             </Text>
           </View>
           <View
@@ -566,7 +567,7 @@ export default function Dashboard() {
               style={[
                 styles.levelProgressBarFill,
                 {
-                  width: `${(userProgress.xp / userProgress.xpToNext) * 100}%`,
+                  width: `${(xpWithinLevel / xpToNext) * 100}%`,
                 },
               ]}
             />
@@ -776,7 +777,7 @@ export default function Dashboard() {
                     </Text>
                   </View>
                   {!ch.completed && (
-                    <Pressable 
+                    <Pressable
                       style={styles.playBtn}
                       onPress={(e) => {
                         e.stopPropagation(); // Evita que se active el Pressable padre
@@ -804,8 +805,13 @@ export default function Dashboard() {
             }}
           >
             {CS_SUBJECTS.map((sub, index) => (
-              <View
+              <Pressable
                 key={sub.id}
+                onPress={() =>
+                  router.push(
+                    `/quizzes?subject=${encodeURIComponent(sub.name)}`
+                  )
+                }
                 style={[
                   styles.card,
                   {
@@ -853,7 +859,7 @@ export default function Dashboard() {
                     backgroundColor: "#2a2c42",
                   }}
                 />
-              </View>
+              </Pressable>
             ))}
           </View>
         </View>
@@ -862,7 +868,7 @@ export default function Dashboard() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <View style={styles.quickActionsContainer}>
-            <Pressable 
+            <Pressable
               onPress={() => {
                 setSelectedTab("duel");
                 router.push("/(tabs)/duel");
@@ -882,7 +888,7 @@ export default function Dashboard() {
               <Text style={styles.quickActionSubtitle}>Challenge friends</Text>
             </Pressable>
 
-            <Pressable 
+            <Pressable
               onPress={() => {
                 setSelectedTab("leaderboard");
                 router.push("/(tabs)/leaderboard");
